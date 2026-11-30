@@ -1,4 +1,8 @@
+"use client";
+
 import { ImageIcon } from "lucide-react";
+import { getCopy } from "@/lib/i18n";
+import { useLang } from "@/lib/preferences";
 
 interface PhotoSlotProps {
   src?: string | null;
@@ -9,14 +13,17 @@ interface PhotoSlotProps {
 
 /**
  * Renders a real raster image when provided (non-SVG photo URL/file),
- * or a calm coastal-tinted empty photo well ready to receive park photography.
+ * or a theme-aware empty photo well ready to receive park photography.
  */
 export function PhotoSlot({
   src,
   alt,
-  label = "Foto Wahana",
+  label,
   className = "",
 }: PhotoSlotProps) {
+  const lang = useLang();
+  const displayLabel = label ?? getCopy(lang).photoSlot.defaultLabel;
+
   const hasRealPhoto =
     Boolean(src) &&
     !src!.endsWith(".svg") &&
@@ -37,12 +44,12 @@ export function PhotoSlot({
 
   return (
     <div
-      className={`flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#EDF4FD] to-[#DCE9FA] text-center ${className}`}
+      className={`photo-well flex h-full w-full flex-col items-center justify-center text-center ${className}`}
       aria-label={alt}
     >
-      <ImageIcon className="h-6 w-6 text-[#4B6891]" aria-hidden="true" />
-      <span className="mt-1.5 px-3 text-[11px] font-medium text-[#4B6891]">
-        {label}
+      <ImageIcon className="h-6 w-6" aria-hidden="true" />
+      <span className="mt-1.5 px-3 text-[11px] font-medium">
+        {displayLabel}
       </span>
     </div>
   );

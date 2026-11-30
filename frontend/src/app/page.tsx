@@ -27,6 +27,22 @@ import {
 import { RideDetailDialog } from "@/components/RideDetailDialog";
 import { CrowdBadge, LampuBadge } from "@/components/StatusBadges";
 import { api, formatRupiah } from "@/lib/api";
+import {
+  formatCategoryName,
+  formatCrowdName,
+  formatQuotaNumber,
+  formatStatusLabel,
+  formatZoneName,
+  getCopy,
+  localizeAcara,
+  localizeBlog,
+  localizeFnb,
+  localizePaket,
+  localizePromo,
+  localizeVenue,
+  localizeWahana,
+} from "@/lib/i18n";
+import { useLang } from "@/lib/preferences";
 import type {
   AcaraItem,
   BlogPost,
@@ -41,6 +57,9 @@ import type {
 const ZONA_TABS = ["Semua", "Ekstrem", "Keluarga", "Air"] as const;
 
 export default function HomePage() {
+  const lang = useLang();
+  const t = useMemo(() => getCopy(lang).home, [lang]);
+
   const [kawasan, setKawasan] = useState<KawasanInfo | null>(null);
   const [paketList, setPaketList] = useState<PaketTiket[]>([]);
   const [wahanaList, setWahanaList] = useState<Wahana[]>([]);
@@ -57,7 +76,7 @@ export default function HomePage() {
   const [selectedPortalItem, setSelectedPortalItem] =
     useState<PortalModalItem | null>(null);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hasError, setHasError] = useState(false);
 
   const fetchDashboard = useCallback(async () => {
     const bundle = await api.getPortalHome();
@@ -75,7 +94,7 @@ export default function HomePage() {
 
   function handleRetry() {
     setLoading(true);
-    setErrorMsg(null);
+    setHasError(false);
     fetchDashboard()
       .then(
         ({
@@ -99,7 +118,7 @@ export default function HomePage() {
         }
       )
       .catch(() => {
-        setErrorMsg("Gagal memuat data kawasan. Silakan muat ulang halaman.");
+        setHasError(true);
       })
       .finally(() => setLoading(false));
   }
@@ -131,7 +150,7 @@ export default function HomePage() {
       )
       .catch(() => {
         if (!active) return;
-        setErrorMsg("Gagal memuat data kawasan. Silakan muat ulang halaman.");
+        setHasError(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -141,17 +160,22 @@ export default function HomePage() {
     };
   }, [fetchDashboard]);
 
+  const localizedWahanaList = useMemo(
+    () => wahanaList.map((w) => localizeWahana(w, lang)),
+    [wahanaList, lang]
+  );
+
   const safeIndex =
-    wahanaList.length > 0 ? activeIndex % wahanaList.length : 0;
-  const spotlightRide = wahanaList[safeIndex] ?? null;
+    localizedWahanaList.length > 0 ? activeIndex % localizedWahanaList.length : 0;
+  const spotlightRide = localizedWahanaList[safeIndex] ?? null;
 
   const rotatedSlides = useMemo(() => {
-    if (wahanaList.length === 0) return [];
-    return wahanaList.map((_, offset) => ({
-      ride: wahanaList[(safeIndex + offset) % wahanaList.length],
-      originalIndex: (safeIndex + offset) % wahanaList.length,
+    if (localizedWahanaList.length === 0) return [];
+    return localizedWahanaList.map((_, offset) => ({
+      ride: localizedWahanaList[(safeIndex + offset) % localizedWahanaList.length],
+      originalIndex: (safeIndex + offset) % localizedWahanaList.length,
     }));
-  }, [wahanaList, safeIndex]);
+  }, [localizedWahanaList, safeIndex]);
 
   const minTicketPrice = useMemo(() => {
     if (paketList.length === 0) return 275000;
@@ -159,34 +183,73 @@ export default function HomePage() {
   }, [paketList]);
 
   const activeRidesCount = useMemo(
-    () => wahanaList.filter((w) => w.status_lampu !== "Maintenance").length,
-    [wahanaList]
+    () =>
+      localizedWahanaList.filter((w) => w.status_lampu !== "Maintenance")
+        .length,
+    [localizedWahanaList]
   );
 
   const filteredWahana = useMemo(() => {
-    if (activeZona === "Semua") return wahanaList;
-    return wahanaList.filter((w) => w.zona === activeZona);
-  }, [wahanaList, activeZona]);
+    if (activeZona === "Semua") return localizedWahanaList;
+    return localizedWahanaList.filter((w) => w.zona === activeZona);
+  }, [localizedWahanaList, activeZona]);
+
+  const localizedPakets = useMemo(
+    () => paketList.map((p) => localizePaket(p, lang)),
+    [paketList, lang]
+  );
+  const localizedPromos = useMemo(
+    () => promoList.map((p) => localizePromo(p, lang)),
+    [promoList, lang]
+  );
+  const localizedAcara = useMemo(
+    () => acaraList.map((a) => localizeAcara(a, lang)),
+    [acaraList, lang]
+  );
+  const localizedVenues = useMemo(
+    () => venueList.map((v) => localizeVenue(v, lang)),
+    [venueList, lang]
+  );
+  const localizedFnb = useMemo(
+    () => fnbList.map((f) => localizeFnb(f, lang)),
+    [fnbList, lang]
+  );
+  const localizedBlogs = useMemo(
+    () => blogList.map((b) => localizeBlog(b, lang)),
+    [blogList, lang]
+  );
 
   function handlePrevSlide() {
-    if (wahanaList.length === 0) return;
+    if (localizedWahanaList.length === 0) return;
     setActiveIndex(
-      (prev) => (prev - 1 + wahanaList.length) % wahanaList.length
+      (prev) => (prev - 1 + localizedWahanaList.length) % localizedWahanaList.length
     );
   }
 
   function handleNextSlide() {
-    if (wahanaList.length === 0) return;
-    setActiveIndex((prev) => (prev + 1) % wahanaList.length);
+    if (localizedWahanaList.length === 0) return;
+    setActiveIndex((prev) => (prev + 1) % localizedWahanaList.length);
   }
 
+  const spotlightLightText = spotlightRide
+    ? spotlightRide.status_lampu === "Hijau"
+      ? lang === "en"
+        ? "Green"
+        : "Hijau"
+      : spotlightRide.status_lampu === "Merah"
+        ? lang === "en"
+          ? "Red"
+          : "Merah"
+        : "Maintenance"
+    : "";
+
   return (
-    <div className="flex min-h-full flex-col bg-white text-[#0F2347]">
+    <div className="flex min-h-full flex-col bg-canvas text-ink">
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
         {/* Section 1: Bright Jelajahin Royal Blue Hero Showcase Banner */}
-        <section className="border-b border-[#DCE6F5] bg-[#F4F8FC] py-6 md:py-8">
+        <section className="border-b border-line bg-soft py-6 md:py-8">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="relative overflow-hidden rounded-3xl bg-[#0033A0] px-5 pt-6 pb-7 text-white shadow-[0_14px_38px_rgba(0,51,160,0.18)] sm:px-8 md:px-10 md:pt-8">
               <Image
@@ -213,8 +276,8 @@ export default function HomePage() {
                   />
                   <span className="text-xs font-semibold tracking-wide text-[#E2EEFF] sm:text-sm">
                     {spotlightRide
-                      ? `Jelajahin Park · Zona ${spotlightRide.zona}`
-                      : "Jelajahin Theme Park · Wisata Terpadu"}
+                      ? `${t.heroZonePrefix} ${formatZoneName(spotlightRide.zona, lang)}${t.heroZoneSuffix ? ` ${t.heroZoneSuffix}` : ""}`
+                      : t.heroTagFallback}
                   </span>
                 </div>
 
@@ -222,10 +285,13 @@ export default function HomePage() {
                   href="/pesan"
                   className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB800]/50 bg-[#0F2347]/55 px-3.5 py-1 text-xs font-semibold text-[#FFF4CC] backdrop-blur-xs transition-colors hover:bg-[#0F2347]/80"
                 >
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#FFB800]" aria-hidden="true" />
+                  <ShieldCheck
+                    className="h-3.5 w-3.5 text-[#FFB800]"
+                    aria-hidden="true"
+                  />
                   <span>
                     {kawasan
-                      ? `Kawasan ${kawasan.hari_ini.status_kawasan} · Sisa ${kawasan.hari_ini.sisa_kuota.toLocaleString("id-ID")} Kuota`
+                      ? `${t.parkStatusPrefix} ${formatStatusLabel(kawasan.hari_ini.status_kawasan, lang)} · ${t.quotaRemainingPrefix} ${formatQuotaNumber(kawasan.hari_ini.sisa_kuota, lang)} ${t.quotaRemainingSuffix}`
                       : "Jelajahin Theme Park · Jakarta"}
                   </span>
                 </Link>
@@ -245,8 +311,8 @@ export default function HomePage() {
 
                   <p className="mt-3 text-xs font-medium text-[#E2EEFF] sm:text-sm">
                     {spotlightRide
-                      ? `${spotlightRide.zona}  •  Min. ${spotlightRide.tinggi_minimal_cm} cm  •  Durasi ${spotlightRide.durasi_menit} menit`
-                      : "Tiket Terusan  •  Crowd Meter Live  •  Virtual Queue"}
+                      ? `${formatZoneName(spotlightRide.zona, lang)}  •  ${t.minPrefix} ${spotlightRide.tinggi_minimal_cm} cm  •  ${t.durationLabel} ${spotlightRide.durasi_menit} ${t.minutesShort}`
+                      : t.heroSubtitleFallback}
                   </p>
 
                   <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -257,21 +323,21 @@ export default function HomePage() {
                       />
                       <span>
                         {spotlightRide
-                          ? `Lampu ${spotlightRide.status_lampu} | ${spotlightRide.crowd_meter}`
+                          ? `${t.lightLabel} ${spotlightLightText} | ${formatCrowdName(spotlightRide.crowd_meter, lang)}`
                           : kawasan
                             ? `${kawasan.jam_buka} - ${kawasan.jam_tutup} WIB`
                             : "09:00 - 18:00 WIB"}
                       </span>
                     </span>
                     <span className="inline-flex items-center rounded-full bg-[#FFB800] px-4 py-1.5 text-xs font-bold tabular-nums text-[#0F2347]">
-                      Mulai {formatRupiah(minTicketPrice)} /tiket
+                      {t.startFrom} {formatRupiah(minTicketPrice)} {t.perTicket}
                     </span>
                   </div>
 
                   <p className="mt-4 text-xs leading-relaxed text-[#E2EEFF] sm:text-sm">
                     {spotlightRide
-                      ? `${spotlightRide.deskripsi} Kapasitas ${spotlightRide.kapasitas_kloter} kursi per putaran (Kloter berjalan: ${spotlightRide.kloter_berjalan}).`
-                      : "Pesan tiket berkuota sebelum berangkat, cek kepadatan wahana, lalu ambil antrean virtual lewat ponsel."}
+                      ? `${spotlightRide.deskripsi} ${t.capacityPrefix} ${spotlightRide.kapasitas_kloter} ${t.seatsPerRound} (${t.runningBatch}: ${spotlightRide.kloter_berjalan}).`
+                      : t.heroDescFallback}
                   </p>
 
                   <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -283,18 +349,18 @@ export default function HomePage() {
                       }
                       className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/80 bg-transparent px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-white hover:text-[#0033A0] disabled:opacity-50 sm:text-sm"
                     >
-                      Detail Wahana
+                      {t.rideDetailBtn}
                     </button>
                     <Link
                       href="/pesan"
                       className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#FFB800] px-6 py-2 text-xs font-bold text-[#0F2347] transition-colors hover:bg-[#F2AA00] sm:text-sm"
                     >
-                      Pesan Tiket
+                      {t.bookTicketBtn}
                     </Link>
                   </div>
                 </div>
 
-                {/* Right White Editorial Ride Cards Carousel */}
+                {/* Right Editorial Ride Cards Carousel */}
                 <div className="min-w-0 md:col-span-7">
                   {loading ? (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -305,9 +371,9 @@ export default function HomePage() {
                         />
                       ))}
                     </div>
-                  ) : wahanaList.length === 0 ? (
+                  ) : localizedWahanaList.length === 0 ? (
                     <div className="rounded-2xl border border-white/25 bg-white/10 p-6 text-sm text-[#E2EEFF]">
-                      Daftar wahana belum tersedia saat ini.
+                      {t.noRides}
                     </div>
                   ) : (
                     <div>
@@ -320,25 +386,27 @@ export default function HomePage() {
                               type="button"
                               onClick={() => setActiveIndex(originalIndex)}
                               aria-pressed={isSelected}
-                              className={`group flex w-44 shrink-0 flex-col overflow-hidden rounded-2xl bg-white text-left text-[#0F2347] shadow-lg transition-all sm:w-48 ${isSelected
-                                ? "ring-2 ring-[#FFB800]"
-                                : "opacity-90 hover:opacity-100"
-                                }`}
+                              className={`group flex w-44 shrink-0 flex-col overflow-hidden rounded-2xl bg-card text-left text-ink shadow-lg transition-all sm:w-48 ${
+                                isSelected
+                                  ? "ring-2 ring-[#FFB800]"
+                                  : "opacity-90 hover:opacity-100"
+                              }`}
                             >
-                              <div className="h-28 w-full border-b border-[#DCE6F5] sm:h-32">
+                              <div className="h-28 w-full border-b border-line sm:h-32">
                                 <PhotoSlot
                                   src={ride.gambar_url}
-                                  alt={`Foto wahana ${ride.nama_wahana}`}
-                                  label="Foto Wahana"
+                                  alt={ride.nama_wahana}
                                 />
                               </div>
                               <div className="flex flex-1 flex-col justify-between p-3.5">
                                 <div>
-                                  <span className="block text-[11px] font-bold text-[#0033A0]">
-                                    Zona {ride.zona}
+                                  <span className="block text-[11px] font-bold text-brand">
+                                    {lang === "en"
+                                      ? `${formatZoneName(ride.zona, lang)} Zone`
+                                      : `Zona ${ride.zona}`}
                                   </span>
                                   <span
-                                    className="mt-0.5 block text-base leading-snug font-bold text-[#0F2347]"
+                                    className="mt-0.5 block text-base leading-snug font-bold text-ink"
                                     style={{
                                       fontFamily: "var(--font-display)",
                                     }}
@@ -346,11 +414,11 @@ export default function HomePage() {
                                     {ride.nama_wahana}
                                   </span>
                                 </div>
-                                <span className="mt-2 block text-[11px] font-semibold text-[#475569]">
+                                <span className="mt-2 block text-[11px] font-semibold text-ink-muted">
                                   {ride.tinggi_minimal_cm > 0
-                                    ? `Min. ${ride.tinggi_minimal_cm} cm`
-                                    : "Semua tinggi"}{" "}
-                                  · {ride.crowd_meter}
+                                    ? `${t.minPrefix} ${ride.tinggi_minimal_cm} cm`
+                                    : t.allHeightShort}{" "}
+                                  · {formatCrowdName(ride.crowd_meter, lang)}
                                 </span>
                               </div>
                             </button>
@@ -362,7 +430,7 @@ export default function HomePage() {
                         <button
                           type="button"
                           onClick={handlePrevSlide}
-                          aria-label="Wahana sebelumnya"
+                          aria-label={t.prevRide}
                           className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/60 bg-white/10 text-white transition-colors hover:bg-white hover:text-[#0033A0]"
                         >
                           <ChevronLeft
@@ -373,7 +441,7 @@ export default function HomePage() {
                         <button
                           type="button"
                           onClick={handleNextSlide}
-                          aria-label="Wahana berikutnya"
+                          aria-label={t.nextRide}
                           className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/60 bg-white/10 text-white transition-colors hover:bg-white hover:text-[#0033A0]"
                         >
                           <ChevronRight
@@ -383,7 +451,7 @@ export default function HomePage() {
                         </button>
                         <span className="ml-2 text-xs font-semibold tabular-nums text-[#E2EEFF]">
                           {String(safeIndex + 1).padStart(2, "0")} /{" "}
-                          {String(wahanaList.length).padStart(2, "0")}
+                          {String(localizedWahanaList.length).padStart(2, "0")}
                         </span>
                       </div>
                     </div>
@@ -396,8 +464,8 @@ export default function HomePage() {
                   className="h-full rounded-full bg-[#FFB800] transition-all"
                   style={{
                     width:
-                      wahanaList.length > 0
-                        ? `${((safeIndex + 1) / wahanaList.length) * 100}%`
+                      localizedWahanaList.length > 0
+                        ? `${((safeIndex + 1) / localizedWahanaList.length) * 100}%`
                         : "25%",
                   }}
                 />
@@ -407,18 +475,18 @@ export default function HomePage() {
         </section>
 
         {/* Section 2: Quick Utility Pills + Trip Planner Bar */}
-        <section className="border-b border-[#DCE6F5] bg-white py-6">
+        <section className="border-b border-line bg-canvas py-6">
           <div className="mx-auto max-w-6xl space-y-5 px-4 sm:px-6">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <div className="flex items-center gap-3 rounded-2xl border border-[#DCE6F5] bg-white px-4 py-3 shadow-[0_2px_10px_rgba(0,51,160,0.04)]">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EBF5FF] text-[#0033A0]">
+              <div className="shadow-card flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky text-brand">
                   <Clock className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-[11px] font-semibold text-[#475569]">
-                    Jam Operasional
+                  <p className="text-[11px] font-semibold text-ink-muted">
+                    {t.opHoursLabel}
                   </p>
-                  <p className="text-sm font-bold tabular-nums text-[#0F2347]">
+                  <p className="text-sm font-bold tabular-nums text-ink">
                     {kawasan
                       ? `${kawasan.jam_buka} - ${kawasan.jam_tutup} WIB`
                       : "09:00 - 18:00 WIB"}
@@ -426,90 +494,90 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 rounded-2xl border border-[#DCE6F5] bg-white px-4 py-3 shadow-[0_2px_10px_rgba(0,51,160,0.04)]">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EBF5FF] text-[#0033A0]">
+              <div className="shadow-card flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky text-brand">
                   <Ticket className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-[11px] font-semibold text-[#475569]">
-                    Kuota Hari Ini
+                  <p className="text-[11px] font-semibold text-ink-muted">
+                    {t.todayQuotaLabel}
                   </p>
-                  <p className="text-sm font-bold tabular-nums text-[#0F2347]">
+                  <p className="text-sm font-bold tabular-nums text-ink">
                     {loading
-                      ? "Memuat..."
+                      ? t.loadingShort
                       : kawasan
-                        ? `${kawasan.hari_ini.sisa_kuota.toLocaleString("id-ID")} / ${kawasan.hari_ini.kuota_maksimal.toLocaleString("id-ID")}`
+                        ? `${formatQuotaNumber(kawasan.hari_ini.sisa_kuota, lang)} / ${formatQuotaNumber(kawasan.hari_ini.kuota_maksimal, lang)}`
                         : "3.750 / 5.000"}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 rounded-2xl border border-[#DCE6F5] bg-white px-4 py-3 shadow-[0_2px_10px_rgba(0,51,160,0.04)]">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EBF5FF] text-[#0033A0]">
+              <div className="shadow-card flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky text-brand">
                   <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-[11px] font-semibold text-[#475569]">
-                    Wahana Siap Naik
+                  <p className="text-[11px] font-semibold text-ink-muted">
+                    {t.readyRidesLabel}
                   </p>
-                  <p className="text-sm font-bold tabular-nums text-[#0F2347]">
-                    {activeRidesCount} dari {wahanaList.length} Wahana
+                  <p className="text-sm font-bold tabular-nums text-ink">
+                    {activeRidesCount} {t.ofRides} {localizedWahanaList.length}{" "}
+                    {t.ridesWord}
                   </p>
                 </div>
               </div>
 
               <Link
                 href="/wahana"
-                className="flex items-center gap-3 rounded-2xl border border-[#DCE6F5] bg-white px-4 py-3 shadow-[0_2px_10px_rgba(0,51,160,0.04)] transition-colors hover:border-[#0033A0] hover:bg-[#F4F8FC]"
+                className="shadow-card flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 transition-colors hover:border-line-brand hover:bg-soft"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EBF5FF] text-[#0033A0]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky text-brand">
                   <Compass className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-[11px] font-semibold text-[#475569]">
-                    Panduan Kelayakan
+                  <p className="text-[11px] font-semibold text-ink-muted">
+                    {t.eligibilityLabel}
                   </p>
-                  <p className="text-sm font-bold text-[#0033A0]">
-                    Filter Tinggi Badan
+                  <p className="text-sm font-bold text-brand">
+                    {t.heightFilterBtn}
                   </p>
                 </div>
               </Link>
             </div>
 
             {/* Trip Planner style capsule bar */}
-            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#CBE2FF] bg-[#EBF5FF] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line-sky bg-sky px-5 py-4 sm:flex-row sm:items-center sm:px-6">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#0033A0]">
-                  Perencana Kunjungan Jelajahin
+                <p className="text-xs font-bold uppercase tracking-wider text-brand">
+                  {t.plannerEyebrow}
                 </p>
-                <p className="mt-0.5 text-base font-bold text-[#0F2347] sm:text-lg">
-                  Rencanakan kunjungan bebas antre panjang dengan E-Ticket &amp;
-                  Antrean Virtual
+                <p className="mt-0.5 text-base font-bold text-ink sm:text-lg">
+                  {t.plannerTitle}
                 </p>
               </div>
               <Link
                 href="/pesan"
                 className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-[#FFB800] px-6 py-2.5 text-sm font-bold text-[#0F2347] transition-colors hover:bg-[#F2AA00]"
               >
-                Mulai Pesan Tiket
+                {t.plannerCta}
               </Link>
             </div>
           </div>
         </section>
 
-        {errorMsg ? (
+        {hasError ? (
           <div className="mx-auto mt-6 max-w-6xl px-4 sm:px-6">
             <div
               role="alert"
-              className="flex flex-col gap-3 rounded-xl border border-[#FCA5A5] bg-[#FEE2E2] p-4 text-sm text-[#7F1D1D] sm:flex-row sm:items-center sm:justify-between"
+              className="badge-red flex flex-col gap-3 rounded-xl border p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
             >
-              <p className="font-semibold">{errorMsg}</p>
+              <p className="font-semibold">{t.loadErr}</p>
               <button
                 type="button"
                 onClick={handleRetry}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-[#0033A0] px-4 py-2 text-xs font-bold text-white"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-brand-solid px-4 py-2 text-xs font-bold text-white"
               >
-                Coba Muat Ulang
+                {t.retry}
               </button>
             </div>
           </div>
@@ -523,21 +591,20 @@ export default function HomePage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2
-                className="text-2xl font-bold tracking-tight text-[#0F2347] sm:text-3xl"
+                className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
                 style={{ fontFamily: "var(--font-display)" }}
               >
-                Beli Tiket &amp; Paket Kunjungan
+                {t.pkgHeading}
               </h2>
-              <p className="mt-1.5 max-w-2xl text-sm text-[#475569] sm:text-base">
-                Pilih tanggal kunjungan sesuai kuota harian yang masih tersedia
-                untuk langsung menerbitkan E-Ticket QR.
+              <p className="mt-1.5 max-w-2xl text-sm text-ink-muted sm:text-base">
+                {t.pkgSub}
               </p>
             </div>
             <Link
               href="/pesan"
-              className="text-sm font-bold text-[#0033A0] hover:underline"
+              className="text-sm font-bold text-brand hover:underline"
             >
-              Lihat Kalender Kuota Lengkap &rarr;
+              {t.pkgAllDates}
             </Link>
           </div>
 
@@ -546,69 +613,71 @@ export default function HomePage() {
               {[0, 1].map((idx) => (
                 <div
                   key={idx}
-                  className="h-56 animate-pulse rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC]"
+                  className="h-56 animate-pulse rounded-2xl border border-line bg-soft"
                 />
               ))}
             </div>
-          ) : paketList.length === 0 ? (
-            <div className="mt-7 rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC] p-6 text-sm text-[#475569]">
-              Daftar paket tiket belum tersedia.
+          ) : localizedPakets.length === 0 ? (
+            <div className="mt-7 rounded-2xl border border-line bg-soft p-6 text-sm text-ink-muted">
+              {t.pkgEmpty}
             </div>
           ) : (
             <div className="mt-7 grid gap-6 md:grid-cols-2">
-              {paketList.map((paket) => (
+              {localizedPakets.map((paket) => (
                 <article
                   key={paket.id}
-                  className={`flex flex-col justify-between rounded-2xl border p-6 shadow-[0_4px_18px_rgba(0,51,160,0.05)] ${paket.is_bundle
-                    ? "border-[#0033A0] bg-[#F4F8FC]"
-                    : "border-[#DCE6F5] bg-white"
-                    }`}
+                  className={`shadow-card flex flex-col justify-between rounded-2xl border p-6 ${
+                    paket.is_bundle
+                      ? "border-line-brand bg-soft"
+                      : "border-line bg-card"
+                  }`}
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
-                        className={`rounded-full px-3 py-1 text-xs font-bold ${paket.is_bundle
-                          ? "bg-[#FFB800] text-[#0F2347]"
-                          : "bg-[#EBF5FF] text-[#0033A0]"
-                          }`}
+                        className={`rounded-full px-3 py-1 text-xs font-bold ${
+                          paket.is_bundle
+                            ? "bg-[#FFB800] text-[#0F2347]"
+                            : "bg-sky text-brand"
+                        }`}
                       >
-                        {paket.is_bundle
-                          ? "Bundling Antrean Prioritas"
-                          : "Tiket Masuk Kawasan"}
+                        {paket.is_bundle ? t.badgePriority : t.badgeRegular}
                       </span>
-                      <span className="text-xs font-semibold tabular-nums text-[#475569]">
-                        Maks. {paket.jatah_antrean_aktif} antrean virtual aktif
+                      <span className="text-xs font-semibold tabular-nums text-ink-muted">
+                        {t.maxQueuePrefix} {paket.jatah_antrean_aktif}{" "}
+                        {t.maxQueueSuffix}
                       </span>
                     </div>
 
                     <h3
-                      className="mt-4 text-xl font-bold text-[#0F2347] sm:text-2xl"
+                      className="mt-4 text-xl font-bold text-ink sm:text-2xl"
                       style={{ fontFamily: "var(--font-display)" }}
                     >
                       {paket.nama_paket}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                       {paket.deskripsi}
                     </p>
                   </div>
 
                   <div className="ticket-divider mt-6 flex flex-wrap items-center justify-between gap-4 pt-5">
                     <div>
-                      <p className="text-xs font-medium text-[#475569]">
-                        Harga per pengunjung
+                      <p className="text-xs font-medium text-ink-muted">
+                        {t.pricePerVisitor}
                       </p>
-                      <p className="text-2xl font-bold tabular-nums text-[#0033A0]">
+                      <p className="text-2xl font-bold tabular-nums text-brand">
                         {formatRupiah(paket.harga)}
                       </p>
                     </div>
                     <Link
                       href={`/pesan?paket=${paket.id}`}
-                      className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-5 py-2.5 text-sm font-bold transition-colors ${paket.is_bundle
-                        ? "bg-[#0033A0] text-white hover:bg-[#002678]"
-                        : "border border-[#0033A0] bg-white text-[#0033A0] hover:bg-[#0033A0] hover:text-white"
-                        }`}
+                      className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-5 py-2.5 text-sm font-bold transition-colors ${
+                        paket.is_bundle
+                          ? "bg-brand-solid text-white hover:bg-brand-solid-hover"
+                          : "border border-line-brand bg-card text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                      }`}
                     >
-                      Beli Tiket
+                      {t.buyTicket}
                     </Link>
                   </div>
                 </article>
@@ -620,132 +689,126 @@ export default function HomePage() {
         {/* Section 3B: Promo Spesial + Lihat Semua Promo */}
         <section
           id="promo"
-          className="border-t border-[#DCE6F5] bg-white py-12 md:py-14"
+          className="border-t border-line bg-canvas py-12 md:py-14"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2
-                  className="text-2xl font-bold tracking-tight text-[#0F2347] sm:text-3xl"
+                  className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
-                  Promo Spesial Kunjungan
+                  {t.promoHeading}
                 </h2>
-                <p className="mt-1.5 text-sm text-[#475569]">
-                  Potongan tiket rombongan, early bird, hingga paket bundling
-                  antrean prioritas.
-                </p>
+                <p className="mt-1.5 text-sm text-ink-muted">{t.promoSub}</p>
               </div>
               <Link
                 href="/promo"
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-[#0033A0] bg-white px-5 py-2 text-sm font-bold text-[#0033A0] transition-colors hover:bg-[#0033A0] hover:text-white"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
               >
-                Lihat Semua Promo
+                {t.seeAllPromo}
               </Link>
             </div>
 
             <div className="mt-7 grid gap-5 md:grid-cols-3">
-              {loading && promoList.length === 0
+              {loading && localizedPromos.length === 0
                 ? [0, 1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className="h-72 animate-pulse rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC]"
-                  />
-                ))
-                : promoList.slice(0, 3).map((promo) => (
-                  <article
-                    key={promo.id}
-                    className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE6F5] bg-white shadow-[0_4px_16px_rgba(0,51,160,0.05)]"
-                  >
-                    <div className="aspect-[16/9] w-full border-b border-[#DCE6F5]">
-                      <PhotoSlot
-                        src={promo.gambar_url}
-                        alt={promo.judul}
-                        label="Foto Promo"
-                      />
-                    </div>
-                    <div className="flex flex-1 flex-col justify-between p-5">
-                      <div>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="rounded-full bg-[#FFB800] px-3 py-1 text-xs font-bold text-[#0F2347]">
-                            {promo.diskon_badge}
-                          </span>
-                          <span className="text-xs font-semibold text-[#475569]">
-                            {promo.periode}
-                          </span>
+                    <div
+                      key={i}
+                      className="h-72 animate-pulse rounded-2xl border border-line bg-soft"
+                    />
+                  ))
+                : localizedPromos.slice(0, 3).map((promo) => (
+                    <article
+                      key={promo.id}
+                      className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                    >
+                      <div className="aspect-[16/9] w-full border-b border-line">
+                        <PhotoSlot
+                          src={promo.gambar_url}
+                          alt={promo.judul}
+                          label={t.photoPromo}
+                        />
+                      </div>
+                      <div className="flex flex-1 flex-col justify-between p-5">
+                        <div>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="rounded-full bg-[#FFB800] px-3 py-1 text-xs font-bold text-[#0F2347]">
+                              {promo.diskon_badge}
+                            </span>
+                            <span className="text-xs font-semibold text-ink-muted">
+                              {promo.periode}
+                            </span>
+                          </div>
+                          <h3
+                            className="mt-3 text-lg font-bold text-ink"
+                            style={{ fontFamily: "var(--font-display)" }}
+                          >
+                            {promo.judul}
+                          </h3>
+                          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">
+                            {promo.ringkasan}
+                          </p>
                         </div>
-                        <h3
-                          className="mt-3 text-lg font-bold text-[#0F2347]"
-                          style={{ fontFamily: "var(--font-display)" }}
-                        >
-                          {promo.judul}
-                        </h3>
-                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#475569]">
-                          {promo.ringkasan}
-                        </p>
+                        <div className="mt-4 flex items-center justify-between gap-2 border-t border-line-soft pt-3">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-sky px-2.5 py-1 text-[11px] font-bold text-brand">
+                            <Tag className="h-3 w-3" aria-hidden="true" />
+                            {promo.kode_promo}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedPortalItem({
+                                badge: formatCategoryName(promo.kategori, lang),
+                                title: promo.judul,
+                                meta: `${promo.diskon_badge} · ${promo.periode}`,
+                                description: promo.ringkasan,
+                                highlights: [
+                                  `${t.promoCodePrefix}: ${promo.kode_promo}`,
+                                  `${t.promoTermsPrefix}: ${promo.ketentuan}`,
+                                ],
+                                ctaLabel: t.usePromoCta,
+                                ctaHref: "/pesan",
+                                imageUrl: promo.gambar_url,
+                                photoLabel: t.photoPromo,
+                              })
+                            }
+                            className="inline-flex min-h-[40px] items-center rounded-full px-3 py-1 text-xs font-bold text-brand hover:bg-sky"
+                          >
+                            {t.detailArrow}
+                          </button>
+                        </div>
                       </div>
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#E6EEF8] pt-3">
-                        <span className="inline-flex items-center gap-1 rounded-md bg-[#EBF5FF] px-2.5 py-1 text-[11px] font-bold text-[#0033A0]">
-                          <Tag className="h-3 w-3" aria-hidden="true" />
-                          {promo.kode_promo}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedPortalItem({
-                              badge: promo.kategori,
-                              title: promo.judul,
-                              meta: `${promo.diskon_badge} · ${promo.periode}`,
-                              description: promo.ringkasan,
-                              highlights: [
-                                `Kode Promo: ${promo.kode_promo}`,
-                                `Ketentuan: ${promo.ketentuan}`,
-                              ],
-                              ctaLabel: "Gunakan & Pesan Tiket",
-                              ctaHref: "/pesan",
-                              imageUrl: promo.gambar_url,
-                              photoLabel: "Foto Promo",
-                            })
-                          }
-                          className="inline-flex min-h-[40px] items-center rounded-full px-3 py-1 text-xs font-bold text-[#0033A0] hover:bg-[#EBF5FF]"
-                        >
-                          Detail &rarr;
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  ))}
             </div>
           </div>
         </section>
 
-        {/* Section 4: Jelajah Wahana & Kepadatan Live (Bright Ice Band) */}
-        <section className="border-y border-[#DCE6F5] bg-[#F4F8FC] py-12 md:py-14">
+        {/* Section 4: Jelajah Wahana & Kepadatan Live */}
+        <section className="border-y border-line bg-soft py-12 md:py-14">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2
-                  className="text-2xl font-bold tracking-tight text-[#0F2347] sm:text-3xl"
+                  className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
-                  Jelajah Wahana &amp; Kepadatan Live
+                  {t.ridesHeading}
                 </h2>
-                <p className="mt-1.5 text-sm text-[#475569]">
-                  Pantau kesiapan lampu wahana dan estimasi tunggu antrean
-                  sebelum berjalan ke zona berikutnya.
-                </p>
+                <p className="mt-1.5 text-sm text-ink-muted">{t.ridesSub}</p>
               </div>
               <Link
                 href="/wahana"
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-[#0033A0] bg-white px-5 py-2 text-sm font-bold text-[#0033A0] transition-colors hover:bg-[#0033A0] hover:text-white"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
               >
-                Buka Filter Tinggi Badan
+                {t.openHeightFilter}
               </Link>
             </div>
 
             <div
               role="tablist"
-              aria-label="Filter zona wahana"
+              aria-label={t.zoneFilterAria}
               className="mt-6 flex gap-2 overflow-x-auto pb-1"
             >
               {ZONA_TABS.map((zona) => {
@@ -757,12 +820,13 @@ export default function HomePage() {
                     role="tab"
                     aria-selected={selected}
                     onClick={() => setActiveZona(zona)}
-                    className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 py-2 text-sm font-bold transition-colors ${selected
-                      ? "bg-[#0033A0] text-white"
-                      : "border border-[#DCE6F5] bg-white text-[#475569] hover:border-[#0033A0] hover:text-[#0033A0]"
-                      }`}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                      selected
+                        ? "bg-brand-solid text-white"
+                        : "border border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
+                    }`}
                   >
-                    {zona}
+                    {formatZoneName(zona, lang)}
                   </button>
                 );
               })}
@@ -773,38 +837,42 @@ export default function HomePage() {
                 {[0, 1, 2].map((idx) => (
                   <div
                     key={idx}
-                    className="h-72 animate-pulse rounded-2xl border border-[#DCE6F5] bg-white"
+                    className="h-72 animate-pulse rounded-2xl border border-line bg-card"
                   />
                 ))}
               </div>
             ) : filteredWahana.length === 0 ? (
-              <div className="mt-6 rounded-2xl border border-[#DCE6F5] bg-white p-8 text-center text-sm text-[#475569]">
-                Belum ada wahana pada zona ini.
+              <div className="mt-6 rounded-2xl border border-line bg-card p-8 text-center text-sm text-ink-muted">
+                {t.noRidesInZone}
               </div>
             ) : (
               <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredWahana.map((wahana) => (
                   <article
                     key={wahana.id}
-                    className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE6F5] bg-white shadow-[0_4px_16px_rgba(0,51,160,0.05)]"
+                    className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                   >
-                    <div className="aspect-video w-full border-b border-[#DCE6F5]">
+                    <div className="aspect-video w-full border-b border-line">
                       <PhotoSlot
                         src={wahana.gambar_url}
-                        alt={`Foto wahana ${wahana.nama_wahana}`}
-                        label={`Foto ${wahana.nama_wahana}`}
+                        alt={wahana.nama_wahana}
+                        label={wahana.nama_wahana}
                       />
                     </div>
                     <div className="flex flex-1 flex-col justify-between p-5">
                       <div>
-                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#0033A0]">
-                          <span>Zona {wahana.zona}</span>
-                          <span className="inline-flex items-center gap-1 tabular-nums text-[#475569]">
+                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-brand">
+                          <span>
+                            {lang === "en"
+                              ? `${formatZoneName(wahana.zona, lang)} Zone`
+                              : `Zona ${wahana.zona}`}
+                          </span>
+                          <span className="inline-flex items-center gap-1 tabular-nums text-ink-muted">
                             <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
                             Min. {wahana.tinggi_minimal_cm} cm
                           </span>
                         </div>
-                        <h3 className="mt-1.5 text-lg font-bold text-[#0F2347]">
+                        <h3 className="mt-1.5 text-lg font-bold text-ink">
                           {wahana.nama_wahana}
                         </h3>
                         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -813,13 +881,13 @@ export default function HomePage() {
                         </div>
                       </div>
 
-                      <footer className="mt-4 border-t border-[#E6EEF8] pt-3">
+                      <footer className="mt-4 border-t border-line-soft pt-3">
                         <button
                           type="button"
                           onClick={() => setSelectedWahana(wahana)}
-                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#0033A0] bg-white px-4 py-2 text-sm font-bold text-[#0033A0] transition-colors hover:bg-[#0033A0] hover:text-white"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                         >
-                          Cek Detail &amp; Antre
+                          {t.checkDetailQueue}
                         </button>
                       </footer>
                     </div>
@@ -831,143 +899,146 @@ export default function HomePage() {
         </section>
 
         {/* Section 4B: Acara & Pertunjukan Kawasan */}
-        <section id="acara" className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14">
+        <section
+          id="acara"
+          className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14"
+        >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2
-                className="text-2xl font-bold tracking-tight text-[#0F2347] sm:text-3xl"
+                className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
                 style={{ fontFamily: "var(--font-display)" }}
               >
-                Acara, Parade &amp; Pertunjukan
+                {t.eventsHeading}
               </h2>
-              <p className="mt-1.5 text-sm text-[#475569]">
-                Jadwal parade tematik, pertunjukan panggung keluarga, dan musik
-                senja di kawasan Jelajahin.
-              </p>
+              <p className="mt-1.5 text-sm text-ink-muted">{t.eventsSub}</p>
             </div>
             <Link
               href="/acara"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-[#0033A0] bg-white px-5 py-2 text-sm font-bold text-[#0033A0] transition-colors hover:bg-[#0033A0] hover:text-white"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
             >
-              Lihat Semua Acara
+              {t.seeAllEvents}
             </Link>
           </div>
 
           <div className="mt-7 grid gap-5 md:grid-cols-3">
-            {loading && acaraList.length === 0
+            {loading && localizedAcara.length === 0
               ? [0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="h-72 animate-pulse rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC]"
-                />
-              ))
-              : acaraList.slice(0, 3).map((acara) => (
-                <article
-                  key={acara.id}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE6F5] bg-white shadow-[0_4px_16px_rgba(0,51,160,0.05)]"
-                >
-                  <div className="aspect-video w-full border-b border-[#DCE6F5]">
-                    <PhotoSlot
-                      src={acara.gambar_url}
-                      alt={acara.judul}
-                      label="Foto Acara"
-                    />
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between p-5">
-                    <div>
-                      <span className="rounded-full bg-[#EBF5FF] px-3 py-1 text-xs font-bold text-[#0033A0]">
-                        {acara.kategori}
-                      </span>
-                      <h3
-                        className="mt-3 text-lg font-bold text-[#0F2347]"
-                        style={{ fontFamily: "var(--font-display)" }}
-                      >
-                        {acara.judul}
-                      </h3>
-                      <div className="mt-2 space-y-1 text-xs font-semibold text-[#475569]">
-                        <p className="flex items-center gap-1.5">
-                          <Calendar className="h-3.5 w-3.5 text-[#0033A0]" aria-hidden="true" />
-                          <span>
-                            {acara.jadwal} · {acara.jam}
-                          </span>
-                        </p>
-                        <p className="flex items-center gap-1.5">
-                          <MapPin className="h-3.5 w-3.5 text-[#0033A0]" aria-hidden="true" />
-                          <span>{acara.lokasi}</span>
-                        </p>
-                      </div>
+                  <div
+                    key={i}
+                    className="h-72 animate-pulse rounded-2xl border border-line bg-soft"
+                  />
+                ))
+              : localizedAcara.slice(0, 3).map((acara) => (
+                  <article
+                    key={acara.id}
+                    className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                  >
+                    <div className="aspect-video w-full border-b border-line">
+                      <PhotoSlot
+                        src={acara.gambar_url}
+                        alt={acara.judul}
+                        label={t.photoEvent}
+                      />
                     </div>
+                    <div className="flex flex-1 flex-col justify-between p-5">
+                      <div>
+                        <span className="rounded-full bg-sky px-3 py-1 text-xs font-bold text-brand">
+                          {formatCategoryName(acara.kategori, lang)}
+                        </span>
+                        <h3
+                          className="mt-3 text-lg font-bold text-ink"
+                          style={{ fontFamily: "var(--font-display)" }}
+                        >
+                          {acara.judul}
+                        </h3>
+                        <div className="mt-2 space-y-1 text-xs font-semibold text-ink-muted">
+                          <p className="flex items-center gap-1.5">
+                            <Calendar
+                              className="h-3.5 w-3.5 text-brand"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {acara.jadwal} · {acara.jam}
+                            </span>
+                          </p>
+                          <p className="flex items-center gap-1.5">
+                            <MapPin
+                              className="h-3.5 w-3.5 text-brand"
+                              aria-hidden="true"
+                            />
+                            <span>{acara.lokasi}</span>
+                          </p>
+                        </div>
+                      </div>
 
-                    <footer className="mt-4 border-t border-[#E6EEF8] pt-3">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedPortalItem({
-                            badge: acara.kategori,
-                            title: acara.judul,
-                            meta: `${acara.jadwal} · ${acara.jam}`,
-                            description: acara.ringkasan,
-                            highlights: [
-                              `Lokasi: ${acara.lokasi}`,
-                              `Jam Tampil: ${acara.jam}`,
-                            ],
-                            ctaLabel: "Lihat Semua Acara",
-                            ctaHref: "/acara",
-                            imageUrl: acara.gambar_url,
-                            photoLabel: "Foto Acara",
-                          })
-                        }
-                        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#0033A0] bg-white px-4 py-2 text-sm font-bold text-[#0033A0] hover:bg-[#0033A0] hover:text-white"
-                      >
-                        Detail Acara
-                      </button>
-                    </footer>
-                  </div>
-                </article>
-              ))}
+                      <footer className="mt-4 border-t border-line-soft pt-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedPortalItem({
+                              badge: formatCategoryName(acara.kategori, lang),
+                              title: acara.judul,
+                              meta: `${acara.jadwal} · ${acara.jam}`,
+                              description: acara.ringkasan,
+                              highlights: [
+                                `${t.locationPrefix}: ${acara.lokasi}`,
+                                `${t.showtimePrefix}: ${acara.jam}`,
+                              ],
+                              ctaLabel: t.seeAllEvents,
+                              ctaHref: "/acara",
+                              imageUrl: acara.gambar_url,
+                              photoLabel: t.photoEvent,
+                            })
+                          }
+                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                        >
+                          {t.eventDetailBtn}
+                        </button>
+                      </footer>
+                    </div>
+                  </article>
+                ))}
           </div>
         </section>
 
         {/* Section 4C: Resort & Hotel [Lihat Semua Venue] [Food & Beverages] */}
         <section
           id="resort"
-          className="border-y border-[#DCE6F5] bg-[#F4F8FC] py-12 md:py-14"
+          className="border-y border-line bg-soft py-12 md:py-14"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div>
                 <h2
-                  className="text-2xl font-bold tracking-tight text-[#0F2347] sm:text-3xl"
+                  className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
-                  Resort, Hotel &amp; Food &amp; Beverages
+                  {t.resortHeading}
                 </h2>
-                <p className="mt-1.5 text-sm text-[#475569]">
-                  Pilihan penginapan tepi pantai serta restoran untuk beristirahat
-                  di sela jadwal antrean wahana.
-                </p>
+                <p className="mt-1.5 text-sm text-ink-muted">{t.resortSub}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/venue"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0033A0] px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#002678]"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-brand-solid px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-solid-hover"
                 >
                   <Building2 className="h-4 w-4" aria-hidden="true" />
-                  <span>Lihat Semua Venue</span>
+                  <span>{t.seeAllVenues}</span>
                 </Link>
                 <Link
                   href="/kuliner"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#0033A0] bg-white px-5 py-2 text-sm font-bold text-[#0033A0] transition-colors hover:bg-[#0033A0] hover:text-white"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                 >
                   <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
-                  <span>Food &amp; Beverages</span>
+                  <span>{t.fnbBtn}</span>
                 </Link>
               </div>
             </div>
 
             <div
               role="tablist"
-              aria-label="Pratinjau Resort & Hotel atau Food & Beverages"
+              aria-label={t.resortTablistAria}
               className="mt-6 flex gap-2"
             >
               <button
@@ -975,160 +1046,162 @@ export default function HomePage() {
                 role="tab"
                 aria-selected={resortTab === "venue"}
                 onClick={() => setResortTab("venue")}
-                className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-sm font-bold transition-colors ${resortTab === "venue"
-                  ? "bg-[#0033A0] text-white"
-                  : "border border-[#DCE6F5] bg-white text-[#475569] hover:border-[#0033A0] hover:text-[#0033A0]"
-                  }`}
+                className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                  resortTab === "venue"
+                    ? "bg-brand-solid text-white"
+                    : "border border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
+                }`}
               >
-                Resort &amp; Hotel (Venue)
+                {t.tabVenue}
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={resortTab === "fnb"}
                 onClick={() => setResortTab("fnb")}
-                className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-sm font-bold transition-colors ${resortTab === "fnb"
-                  ? "bg-[#0033A0] text-white"
-                  : "border border-[#DCE6F5] bg-white text-[#475569] hover:border-[#0033A0] hover:text-[#0033A0]"
-                  }`}
+                className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                  resortTab === "fnb"
+                    ? "bg-brand-solid text-white"
+                    : "border border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
+                }`}
               >
-                Food &amp; Beverages
+                {t.tabFnb}
               </button>
             </div>
 
             {resortTab === "venue" ? (
               <div className="mt-6 grid gap-5 md:grid-cols-3">
-                {loading && venueList.length === 0
+                {loading && localizedVenues.length === 0
                   ? [0, 1, 2].map((i) => (
-                    <div
-                      key={i}
-                      className="h-72 animate-pulse rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC]"
-                    />
-                  ))
-                  : venueList.slice(0, 3).map((venue) => (
-                    <article
-                      key={venue.id}
-                      className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE6F5] bg-white shadow-[0_4px_16px_rgba(0,51,160,0.05)]"
-                    >
-                      <div className="aspect-video w-full border-b border-[#DCE6F5]">
-                        <PhotoSlot
-                          src={venue.gambar_url}
-                          alt={venue.nama}
-                          label="Foto Resort & Venue"
-                        />
-                      </div>
-                      <div className="flex flex-1 flex-col justify-between p-5">
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="rounded-full bg-[#EBF5FF] px-2.5 py-1 text-xs font-bold text-[#0033A0]">
-                              {venue.kategori}
-                            </span>
-                            <span className="text-xs font-bold tabular-nums text-[#0033A0]">
-                              {venue.harga_mulai}
-                            </span>
-                          </div>
-                          <h3
-                            className="mt-2.5 text-lg font-bold text-[#0F2347]"
-                            style={{ fontFamily: "var(--font-display)" }}
-                          >
-                            {venue.nama}
-                          </h3>
-                          <p className="mt-1 text-xs font-semibold text-[#475569]">
-                            {venue.area}
-                          </p>
+                      <div
+                        key={i}
+                        className="h-72 animate-pulse rounded-2xl border border-line bg-card"
+                      />
+                    ))
+                  : localizedVenues.slice(0, 3).map((venue) => (
+                      <article
+                        key={venue.id}
+                        className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                      >
+                        <div className="aspect-video w-full border-b border-line">
+                          <PhotoSlot
+                            src={venue.gambar_url}
+                            alt={venue.nama}
+                            label={t.photoVenue}
+                          />
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedPortalItem({
-                              badge: venue.kategori,
-                              title: venue.nama,
-                              meta: venue.area,
-                              description: venue.ringkasan,
-                              highlights: [
-                                `Tarif: ${venue.harga_mulai}`,
-                                `Fasilitas: ${venue.fasilitas}`,
-                              ],
-                              ctaLabel: "Buka Halaman Venue",
-                              ctaHref: "/venue",
-                              imageUrl: venue.gambar_url,
-                              photoLabel: "Foto Resort & Venue",
-                            })
-                          }
-                          className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#0033A0] bg-white px-4 py-2 text-sm font-bold text-[#0033A0] hover:bg-[#0033A0] hover:text-white"
-                        >
-                          Detail Venue
-                        </button>
-                      </div>
-                    </article>
-                  ))}
+                        <div className="flex flex-1 flex-col justify-between p-5">
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="rounded-full bg-sky px-2.5 py-1 text-xs font-bold text-brand">
+                                {formatCategoryName(venue.kategori, lang)}
+                              </span>
+                              <span className="text-xs font-bold tabular-nums text-brand">
+                                {venue.harga_mulai}
+                              </span>
+                            </div>
+                            <h3
+                              className="mt-2.5 text-lg font-bold text-ink"
+                              style={{ fontFamily: "var(--font-display)" }}
+                            >
+                              {venue.nama}
+                            </h3>
+                            <p className="mt-1 text-xs font-semibold text-ink-muted">
+                              {venue.area}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedPortalItem({
+                                badge: formatCategoryName(venue.kategori, lang),
+                                title: venue.nama,
+                                meta: venue.area,
+                                description: venue.ringkasan,
+                                highlights: [
+                                  `${t.tariffPrefix}: ${venue.harga_mulai}`,
+                                  `${t.facilitiesPrefix}: ${venue.fasilitas}`,
+                                ],
+                                ctaLabel: t.openVenuePage,
+                                ctaHref: "/venue",
+                                imageUrl: venue.gambar_url,
+                                photoLabel: t.photoVenue,
+                              })
+                            }
+                            className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                          >
+                            {t.venueDetailBtn}
+                          </button>
+                        </div>
+                      </article>
+                    ))}
               </div>
             ) : (
               <div className="mt-6 grid gap-5 md:grid-cols-3">
-                {loading && fnbList.length === 0
+                {loading && localizedFnb.length === 0
                   ? [0, 1, 2].map((i) => (
-                    <div
-                      key={i}
-                      className="h-72 animate-pulse rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC]"
-                    />
-                  ))
-                  : fnbList.slice(0, 3).map((fnb) => (
-                    <article
-                      key={fnb.id}
-                      className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE6F5] bg-white shadow-[0_4px_16px_rgba(0,51,160,0.05)]"
-                    >
-                      <div className="aspect-video w-full border-b border-[#DCE6F5]">
-                        <PhotoSlot
-                          src={fnb.gambar_url}
-                          alt={fnb.nama}
-                          label="Foto Kuliner & F&B"
-                        />
-                      </div>
-                      <div className="flex flex-1 flex-col justify-between p-5">
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="rounded-full bg-[#EBF5FF] px-2.5 py-1 text-xs font-bold text-[#0033A0]">
-                              {fnb.kategori}
-                            </span>
-                            <span className="text-xs font-bold tabular-nums text-[#475569]">
-                              {fnb.jam_buka}
-                            </span>
-                          </div>
-                          <h3
-                            className="mt-2.5 text-lg font-bold text-[#0F2347]"
-                            style={{ fontFamily: "var(--font-display)" }}
-                          >
-                            {fnb.nama}
-                          </h3>
-                          <p className="mt-1 text-xs font-semibold text-[#475569]">
-                            {fnb.area} · {fnb.kisaran_harga}
-                          </p>
+                      <div
+                        key={i}
+                        className="h-72 animate-pulse rounded-2xl border border-line bg-card"
+                      />
+                    ))
+                  : localizedFnb.slice(0, 3).map((fnb) => (
+                      <article
+                        key={fnb.id}
+                        className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                      >
+                        <div className="aspect-video w-full border-b border-line">
+                          <PhotoSlot
+                            src={fnb.gambar_url}
+                            alt={fnb.nama}
+                            label={t.photoFnb}
+                          />
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedPortalItem({
-                              badge: fnb.kategori,
-                              title: fnb.nama,
-                              meta: `${fnb.area} · ${fnb.jam_buka}`,
-                              description: `Menu andalan: ${fnb.menu_andalan}`,
-                              highlights: [
-                                `Kisaran Harga: ${fnb.kisaran_harga}`,
-                                `Jam Buka: ${fnb.jam_buka}`,
-                              ],
-                              ctaLabel: "Lihat Semua Food & Beverages",
-                              ctaHref: "/kuliner",
-                              imageUrl: fnb.gambar_url,
-                              photoLabel: "Foto Kuliner & F&B",
-                            })
-                          }
-                          className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#0033A0] bg-white px-4 py-2 text-sm font-bold text-[#0033A0] hover:bg-[#0033A0] hover:text-white"
-                        >
-                          Lihat Menu &amp; Info
-                        </button>
-                      </div>
-                    </article>
-                  ))}
+                        <div className="flex flex-1 flex-col justify-between p-5">
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="rounded-full bg-sky px-2.5 py-1 text-xs font-bold text-brand">
+                                {formatCategoryName(fnb.kategori, lang)}
+                              </span>
+                              <span className="text-xs font-bold tabular-nums text-ink-muted">
+                                {fnb.jam_buka}
+                              </span>
+                            </div>
+                            <h3
+                              className="mt-2.5 text-lg font-bold text-ink"
+                              style={{ fontFamily: "var(--font-display)" }}
+                            >
+                              {fnb.nama}
+                            </h3>
+                            <p className="mt-1 text-xs font-semibold text-ink-muted">
+                              {fnb.area} · {fnb.kisaran_harga}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedPortalItem({
+                                badge: formatCategoryName(fnb.kategori, lang),
+                                title: fnb.nama,
+                                meta: `${fnb.area} · ${fnb.jam_buka}`,
+                                description: `${t.signaturePrefix}: ${fnb.menu_andalan}`,
+                                highlights: [
+                                  `${t.priceRangePrefix}: ${fnb.kisaran_harga}`,
+                                  `${t.hoursPrefix}: ${fnb.jam_buka}`,
+                                ],
+                                ctaLabel: t.openFnbPage,
+                                ctaHref: "/kuliner",
+                                imageUrl: fnb.gambar_url,
+                                photoLabel: t.photoFnb,
+                              })
+                            }
+                            className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                          >
+                            {t.fnbDetailBtn}
+                          </button>
+                        </div>
+                      </article>
+                    ))}
               </div>
             )}
           </div>
@@ -1139,156 +1212,148 @@ export default function HomePage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2
-                className="text-2xl font-bold tracking-tight text-[#0F2347] sm:text-3xl"
+                className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
                 style={{ fontFamily: "var(--font-display)" }}
               >
-                Blog &amp; Panduan Kunjungan
+                {t.blogHeading}
               </h2>
-              <p className="mt-1.5 text-sm text-[#475569]">
-                Tips keliling wahana, panduan tinggi badan anak, hingga info
-                kuliner dan menginap di kawasan Jelajahin.
-              </p>
+              <p className="mt-1.5 text-sm text-ink-muted">{t.blogSub}</p>
             </div>
             <Link
               href="/blog"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-[#0033A0] bg-white px-5 py-2 text-sm font-bold text-[#0033A0] transition-colors hover:bg-[#0033A0] hover:text-white"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
             >
-              Lihat Semua Artikel
+              {t.seeAllArticles}
             </Link>
           </div>
 
           <div className="mt-7 grid gap-5 md:grid-cols-3">
-            {loading && blogList.length === 0
+            {loading && localizedBlogs.length === 0
               ? [0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="h-72 animate-pulse rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC]"
-                />
-              ))
-              : blogList.slice(0, 3).map((post) => (
-                <article
-                  key={post.id}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE6F5] bg-white shadow-[0_4px_16px_rgba(0,51,160,0.05)]"
-                >
-                  <div className="aspect-video w-full border-b border-[#DCE6F5]">
-                    <PhotoSlot
-                      src={post.gambar_url}
-                      alt={post.judul}
-                      label="Foto Artikel"
-                    />
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between p-5">
-                    <div>
-                      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#475569]">
-                        <span className="rounded-full bg-[#EBF5FF] px-2.5 py-1 font-bold text-[#0033A0]">
-                          {post.kategori}
-                        </span>
-                        <span>{post.waktu_baca}</span>
-                      </div>
-                      <h3
-                        className="mt-3 text-lg font-bold leading-snug text-[#0F2347]"
-                        style={{ fontFamily: "var(--font-display)" }}
-                      >
-                        {post.judul}
-                      </h3>
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#475569]">
-                        {post.ringkasan}
-                      </p>
+                  <div
+                    key={i}
+                    className="h-72 animate-pulse rounded-2xl border border-line bg-soft"
+                  />
+                ))
+              : localizedBlogs.slice(0, 3).map((post) => (
+                  <article
+                    key={post.id}
+                    className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                  >
+                    <div className="aspect-video w-full border-b border-line">
+                      <PhotoSlot
+                        src={post.gambar_url}
+                        alt={post.judul}
+                        label={t.photoArticle}
+                      />
                     </div>
+                    <div className="flex flex-1 flex-col justify-between p-5">
+                      <div>
+                        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-ink-muted">
+                          <span className="rounded-full bg-sky px-2.5 py-1 font-bold text-brand">
+                            {formatCategoryName(post.kategori, lang)}
+                          </span>
+                          <span>{post.waktu_baca}</span>
+                        </div>
+                        <h3
+                          className="mt-3 text-lg font-bold leading-snug text-ink"
+                          style={{ fontFamily: "var(--font-display)" }}
+                        >
+                          {post.judul}
+                        </h3>
+                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">
+                          {post.ringkasan}
+                        </p>
+                      </div>
 
-                    <footer className="mt-4 flex items-center justify-between border-t border-[#E6EEF8] pt-3">
-                      <span className="text-xs font-medium text-[#475569]">
-                        {post.tanggal}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedPortalItem({
-                            badge: post.kategori,
-                            title: post.judul,
-                            meta: `${post.tanggal} · ${post.waktu_baca}`,
-                            description: post.ringkasan,
-                            paragraphs: post.isi,
-                            ctaLabel: "Baca di Halaman Blog",
-                            ctaHref: "/blog",
-                            imageUrl: post.gambar_url,
-                            photoLabel: "Foto Artikel",
-                          })
-                        }
-                        className="inline-flex min-h-[40px] items-center rounded-full px-3 py-1 text-xs font-bold text-[#0033A0] hover:bg-[#EBF5FF]"
-                      >
-                        Baca Artikel &rarr;
-                      </button>
-                    </footer>
-                  </div>
-                </article>
-              ))}
+                      <footer className="mt-4 flex items-center justify-between border-t border-line-soft pt-3">
+                        <span className="text-xs font-medium text-ink-muted">
+                          {post.tanggal}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedPortalItem({
+                              badge: formatCategoryName(post.kategori, lang),
+                              title: post.judul,
+                              meta: `${post.tanggal} · ${post.waktu_baca}`,
+                              description: post.ringkasan,
+                              paragraphs: post.isi,
+                              ctaLabel: t.readOnBlog,
+                              ctaHref: "/blog",
+                              imageUrl: post.gambar_url,
+                              photoLabel: t.photoArticle,
+                            })
+                          }
+                          className="inline-flex min-h-[40px] items-center rounded-full px-3 py-1 text-xs font-bold text-brand hover:bg-sky"
+                        >
+                          {t.readArticle}
+                        </button>
+                      </footer>
+                    </div>
+                  </article>
+                ))}
           </div>
         </section>
 
-        {/* Section 5: Editorial Numbered Guide (Clean Anti-Slop 3-Step Flow) */}
-        <section className="border-t border-[#DCE6F5] bg-[#F4F8FC] py-12 md:py-14">
+        {/* Section 5: Editorial Numbered Guide (Clean 3-Step Flow) */}
+        <section className="border-t border-line bg-soft py-12 md:py-14">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
               <h2
-                className="text-2xl font-bold tracking-tight text-[#0F2347] sm:text-3xl"
+                className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
                 style={{ fontFamily: "var(--font-display)" }}
               >
-                Satu akun dari rumah sampai pintu wahana
+                {t.guideTitle}
               </h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#475569]">
-                Semua tiket masuk, status check-in, dan slot antrean virtual
-                tercatat rapi untuk memudahkan kunjunganmu seharian di taman
-                wisata.
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                {t.guideSub}
               </p>
             </div>
 
             <ol className="mt-8 grid gap-8 md:grid-cols-3">
-              <li className="border-l-4 border-[#0033A0] pl-5">
-                <span className="text-2xl font-extrabold tabular-nums text-[#0033A0]">
+              <li className="border-l-4 border-line-brand pl-5">
+                <span className="text-2xl font-extrabold tabular-nums text-brand">
                   01
                 </span>
-                <p className="mt-1 text-xs font-bold uppercase tracking-wider text-[#475569]">
-                  Pra-Kunjungan
+                <p className="mt-1 text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  {t.step1Tag}
                 </p>
-                <h3 className="mt-1 text-lg font-bold text-[#0F2347]">
-                  Pilih tanggal &amp; paket tiket
+                <h3 className="mt-1 text-lg font-bold text-ink">
+                  {t.step1Title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                  Cek sisa kuota tanggal pilihanmu, pilih paket reguler atau
-                  bundling prioritas, lalu terima E-Ticket QR instan.
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  {t.step1Desc}
                 </p>
               </li>
 
-              <li className="border-l-4 border-[#0033A0] pl-5">
-                <span className="text-2xl font-extrabold tabular-nums text-[#0033A0]">
+              <li className="border-l-4 border-line-brand pl-5">
+                <span className="text-2xl font-extrabold tabular-nums text-brand">
                   02
                 </span>
-                <p className="mt-1 text-xs font-bold uppercase tracking-wider text-[#475569]">
-                  Pintu Gerbang Utama
+                <p className="mt-1 text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  {t.step2Tag}
                 </p>
-                <h3 className="mt-1 text-lg font-bold text-[#0F2347]">
-                  Scan QR untuk aktivasi masuk
+                <h3 className="mt-1 text-lg font-bold text-ink">
+                  {t.step2Title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                  Tunjukkan E-Ticket QR di halaman Tiket Saya kepada petugas
-                  gerbang agar tiketmu aktif di dalam kawasan.
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  {t.step2Desc}
                 </p>
               </li>
 
               <li className="border-l-4 border-[#FFB800] pl-5">
-                <span className="text-2xl font-extrabold tabular-nums text-[#0033A0]">
+                <span className="text-2xl font-extrabold tabular-nums text-brand">
                   03
                 </span>
-                <p className="mt-1 text-xs font-bold uppercase tracking-wider text-[#475569]">
-                  Di Dalam Taman
+                <p className="mt-1 text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  {t.step3Tag}
                 </p>
-                <h3 className="mt-1 text-lg font-bold text-[#0F2347]">
-                  Ambil antrean virtual wahana
+                <h3 className="mt-1 text-lg font-bold text-ink">
+                  {t.step3Title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                  Pantau lampu kesiapan dan kepadatan wahana, lalu pesan nomor
-                  kloter virtual sambil beristirahat di area kuliner.
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  {t.step3Desc}
                 </p>
               </li>
             </ol>

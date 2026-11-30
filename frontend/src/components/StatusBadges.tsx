@@ -1,4 +1,8 @@
+"use client";
+
 import { CheckCircle2, PauseCircle, Wrench } from "lucide-react";
+import { getCopy } from "@/lib/i18n";
+import { useLang } from "@/lib/preferences";
 import type { Wahana } from "@/lib/types";
 
 export function LampuBadge({
@@ -6,26 +10,29 @@ export function LampuBadge({
 }: {
   status: Wahana["status_lampu"];
 }) {
+  const lang = useLang();
+  const t = getCopy(lang).badges;
+
   if (status === "Hijau") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#86EFAC] bg-[#DCFCE7] px-2.5 py-1 text-xs font-semibold text-[#14532D]">
+      <span className="badge-green inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Lampu Hijau · Siap</span>
+        <span>{t.lampuHijau}</span>
       </span>
     );
   }
   if (status === "Merah") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA5A5] bg-[#FEE2E2] px-2.5 py-1 text-xs font-semibold text-[#7F1D1D]">
+      <span className="badge-red inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold">
         <PauseCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Lampu Merah · Bermain</span>
+        <span>{t.lampuMerah}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CBD5E1] bg-[#F1F5F9] px-2.5 py-1 text-xs font-semibold text-[#334155]">
+    <span className="badge-slate inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold">
       <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      <span>Maintenance</span>
+      <span>{t.maintenance}</span>
     </span>
   );
 }
@@ -35,23 +42,26 @@ export function CrowdBadge({
 }: {
   crowd: Wahana["crowd_meter"];
 }) {
+  const lang = useLang();
+  const t = getCopy(lang).badges;
+
   if (crowd === "Sepi") {
     return (
-      <span className="inline-flex items-center rounded-full border border-[#86EFAC] bg-[#DCFCE7] px-2.5 py-1 text-xs font-semibold text-[#14532D]">
-        Sepi (&lt;10 mnt)
+      <span className="badge-green inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold">
+        {t.crowdSepi}
       </span>
     );
   }
   if (crowd === "Sedang") {
     return (
-      <span className="inline-flex items-center rounded-full border border-[#FCD34D] bg-[#FEF3C7] px-2.5 py-1 text-xs font-semibold text-[#78350F]">
-        Sedang (10-25 mnt)
+      <span className="badge-amber inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold">
+        {t.crowdSedang}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center rounded-full border border-[#FCA5A5] bg-[#FEE2E2] px-2.5 py-1 text-xs font-semibold text-[#7F1D1D]">
-      Padat (&gt;30 mnt)
+    <span className="badge-red inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold">
+      {t.crowdPadat}
     </span>
   );
 }

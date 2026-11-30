@@ -11,6 +11,8 @@ import {
   type PortalModalItem,
 } from "@/components/PortalDetailDialog";
 import { api } from "@/lib/api";
+import { formatCategoryName, getCopy, localizePromo } from "@/lib/i18n";
+import { useLang } from "@/lib/preferences";
 import type { PromoItem } from "@/lib/types";
 
 const KATEGORI_TABS = [
@@ -21,6 +23,10 @@ const KATEGORI_TABS = [
 ] as const;
 
 export default function PromoPage() {
+  const lang = useLang();
+  const copy = useMemo(() => getCopy(lang), [lang]);
+  const t = copy.promoPage;
+
   const [promoList, setPromoList] = useState<PromoItem[]>([]);
   const [kategori, setKategori] =
     useState<(typeof KATEGORI_TABS)[number]>("Semua");
@@ -28,17 +34,15 @@ export default function PromoPage() {
     null
   );
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hasError, setHasError] = useState(false);
 
   const loadPromo = useCallback(() => {
     setLoading(true);
-    setErrorMsg(null);
+    setHasError(false);
     return api
       .getPromo()
       .then((data) => setPromoList(data))
-      .catch(() =>
-        setErrorMsg("Gagal memuat daftar promo. Silakan muat ulang halaman.")
-      )
+      .catch(() => setHasError(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -50,8 +54,7 @@ export default function PromoPage() {
         if (active) setPromoList(data);
       })
       .catch(() => {
-        if (active)
-          setErrorMsg("Gagal memuat daftar promo. Silakan muat ulang halaman.");
+        if (active) setHasError(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -62,30 +65,32 @@ export default function PromoPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    if (kategori === "Semua") return promoList;
-    return promoList.filter((p) => p.kategori === kategori);
-  }, [kategori, promoList]);
+    const list =
+      kategori === "Semua"
+        ? promoList
+        : promoList.filter((p) => p.kategori === kategori);
+    return list.map((p) => localizePromo(p, lang));
+  }, [kategori, promoList, lang]);
 
   return (
-    <div className="flex min-h-full flex-col bg-white text-[#0F2347]">
+    <div className="flex min-h-full flex-col bg-canvas text-ink">
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        <section className="border-b border-[#DCE6F5] bg-[#F4F8FC] py-10">
+        <section className="border-b border-line bg-soft py-10">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#FFF6D6] px-3 py-1 text-xs font-bold text-[#8F6400]">
+            <div className="badge-amber-soft inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold">
               <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Promo Resmi Jelajahin Park</span>
+              <span>{t.badge}</span>
             </div>
             <h1
-              className="mt-3 text-3xl font-bold tracking-tight text-[#0F2347] sm:text-4xl"
+              className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl"
               style={{ fontFamily: "var(--font-display)" }}
             >
-              Promo &amp; Penawaran Spesial
+              {t.title}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-[#475569] sm:text-base">
-              Pilih promo potongan tiket masuk, paket rombongan, hingga bundling
-              antrean prioritas sebelum menentukan tanggal kunjungan Anda.
+            <p className="mt-2 max-w-2xl text-sm text-ink-muted sm:text-base">
+              {t.sub}
             </p>
           </div>
         </section>
@@ -95,7 +100,7 @@ export default function PromoPage() {
             <div
               className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1"
               role="group"
-              aria-label="Filter kategori promo"
+              aria-label={t.filterAria}
             >
               {KATEGORI_TABS.map((opt) => {
                 const active = kategori === opt;
@@ -107,31 +112,31 @@ export default function PromoPage() {
                     aria-pressed={active}
                     className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border-2 px-4 py-2 text-xs font-bold transition-colors ${
                       active
-                        ? "border-[#0033A0] bg-[#0033A0] text-white"
-                        : "border-[#DCE6F5] bg-white text-[#475569] hover:border-[#0033A0] hover:text-[#0033A0]"
+                        ? "border-brand-solid bg-brand-solid text-white"
+                        : "border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
                     }`}
                   >
                     {active ? (
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     ) : null}
-                    <span>{opt}</span>
+                    <span>{formatCategoryName(opt, lang)}</span>
                   </button>
                 );
               })}
             </div>
 
-            {errorMsg ? (
+            {hasError ? (
               <div
                 role="alert"
-                className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FCA5A5] bg-[#FEE2E2] p-4 text-sm font-semibold text-[#7F1D1D]"
+                className="badge-red mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm font-semibold"
               >
-                <span>{errorMsg}</span>
+                <span>{t.loadErr}</span>
                 <button
                   type="button"
                   onClick={loadPromo}
-                  className="rounded-full bg-[#0033A0] px-4 py-1.5 text-xs font-bold text-white"
+                  className="rounded-full bg-brand-solid px-4 py-1.5 text-xs font-bold text-white"
                 >
-                  Muat Ulang
+                  {t.reloadBtn}
                 </button>
               </div>
             ) : null}
@@ -141,7 +146,7 @@ export default function PromoPage() {
                 {[0, 1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="h-80 animate-pulse rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC]"
+                    className="h-80 animate-pulse rounded-2xl border border-line bg-soft"
                   />
                 ))}
               </div>
@@ -150,13 +155,13 @@ export default function PromoPage() {
                 {filtered.map((promo) => (
                   <article
                     key={promo.id}
-                    className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE6F5] bg-white shadow-[0_6px_22px_rgba(0,51,160,0.06)]"
+                    className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                   >
-                    <div className="aspect-[16/9] w-full border-b border-[#DCE6F5]">
+                    <div className="aspect-[16/9] w-full border-b border-line">
                       <PhotoSlot
                         src={promo.gambar_url}
                         alt={promo.judul}
-                        label="Foto Banner Promo"
+                        label={copy.home.photoPromo}
                       />
                     </div>
                     <div className="flex flex-1 flex-col justify-between p-6">
@@ -165,60 +170,60 @@ export default function PromoPage() {
                           <span className="rounded-full bg-[#FFB800] px-3 py-1 text-xs font-bold text-[#0F2347]">
                             {promo.diskon_badge}
                           </span>
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569]">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
                             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                             {promo.periode}
                           </span>
                         </div>
 
                         <h2
-                          className="mt-4 text-xl font-bold text-[#0F2347]"
+                          className="mt-4 text-xl font-bold text-ink"
                           style={{ fontFamily: "var(--font-display)" }}
                         >
                           {promo.judul}
                         </h2>
-                        <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                           {promo.ringkasan}
                         </p>
-                        <p className="mt-2.5 text-xs text-[#475569]">
-                          <strong className="text-[#0F2347]">Ketentuan:</strong>{" "}
+                        <p className="mt-2.5 text-xs text-ink-muted">
+                          <strong className="text-ink">{t.termsLabel}</strong>{" "}
                           {promo.ketentuan}
                         </p>
                       </div>
 
                       <div className="ticket-divider mt-5 flex flex-wrap items-center justify-between gap-3 pt-4">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#EBF5FF] px-3 py-1.5 text-xs font-bold tabular-nums text-[#0033A0]">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky px-3 py-1.5 text-xs font-bold tabular-nums text-brand">
                           <Tag className="h-3.5 w-3.5" aria-hidden="true" />
-                          Kode: {promo.kode_promo}
+                          {t.codePrefix} {promo.kode_promo}
                         </span>
                         <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
                             onClick={() =>
                               setSelectedModal({
-                                badge: promo.kategori,
+                                badge: formatCategoryName(promo.kategori, lang),
                                 title: promo.judul,
                                 meta: `${promo.diskon_badge} · ${promo.periode}`,
                                 description: promo.ringkasan,
                                 highlights: [
-                                  `Kode Promo: ${promo.kode_promo}`,
-                                  `Ketentuan: ${promo.ketentuan}`,
+                                  `${copy.home.promoCodePrefix}: ${promo.kode_promo}`,
+                                  `${copy.home.promoTermsPrefix}: ${promo.ketentuan}`,
                                 ],
-                                ctaLabel: "Gunakan & Pesan Tiket",
+                                ctaLabel: t.ctaModal,
                                 ctaHref: "/pesan",
                                 imageUrl: promo.gambar_url,
-                                photoLabel: "Foto Banner Promo",
+                                photoLabel: copy.home.photoPromo,
                               })
                             }
-                            className="inline-flex min-h-[40px] items-center rounded-full border border-[#0033A0] bg-white px-4 py-1.5 text-xs font-bold text-[#0033A0] hover:bg-[#0033A0] hover:text-white"
+                            className="inline-flex min-h-[40px] items-center rounded-full border border-line-brand bg-card px-4 py-1.5 text-xs font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                           >
-                            Detail Promo
+                            {t.detailBtn}
                           </button>
                           <Link
                             href="/pesan"
-                            className="inline-flex min-h-[40px] items-center rounded-full bg-[#0033A0] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#002678]"
+                            className="inline-flex min-h-[40px] items-center rounded-full bg-brand-solid px-4 py-1.5 text-xs font-bold text-white hover:bg-brand-solid-hover"
                           >
-                            Pesan Tiket
+                            {t.bookBtn}
                           </Link>
                         </div>
                       </div>

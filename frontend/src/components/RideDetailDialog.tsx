@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Clock, Ruler, Ticket, Users, X } from "lucide-react";
 import { api, ApiError, useAuthToken } from "@/lib/api";
+import { formatZoneName, getCopy, localizeWahana } from "@/lib/i18n";
+import { useLang } from "@/lib/preferences";
 import type { AntreanVirtual, Wahana } from "@/lib/types";
 import { PhotoSlot } from "./PhotoSlot";
 import { CrowdBadge, LampuBadge } from "./StatusBadges";
@@ -24,6 +26,10 @@ function RideDetailInner({
   onQueueCreated?: (antrean: AntreanVirtual) => void;
 }) {
   const token = useAuthToken();
+  const lang = useLang();
+  const t = getCopy(lang).rideDialog;
+  const localized = localizeWahana(wahana, lang);
+
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [createdQueue, setCreatedQueue] = useState<AntreanVirtual | null>(null);
@@ -39,7 +45,7 @@ function RideDetailInner({
       if (err instanceof ApiError) {
         setErrorMsg(err.message);
       } else {
-        setErrorMsg("Gagal mengambil antrean virtual. Coba lagi sebentar.");
+        setErrorMsg(t.takeQueueErr);
       }
     } finally {
       setLoading(false);
@@ -48,17 +54,17 @@ function RideDetailInner({
 
   return (
     <div>
-      <div className="relative aspect-video w-full border-b border-[#DCE6F5]">
+      <div className="relative aspect-video w-full border-b border-line">
         <PhotoSlot
-          src={wahana.gambar_url}
-          alt={`Foto wahana ${wahana.nama_wahana}`}
-          label={`Foto Wahana ${wahana.nama_wahana}`}
+          src={localized.gambar_url}
+          alt={localized.nama_wahana}
+          label={localized.nama_wahana}
         />
         <button
           type="button"
           onClick={onRequestClose}
-          aria-label="Tutup detail wahana"
-          className="absolute top-3 right-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#DCE6F5] bg-white/95 text-[#0F2347] shadow-sm hover:bg-[#EBF5FF]"
+          aria-label={t.closeAria}
+          className="absolute top-3 right-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line bg-card/95 text-ink shadow-sm hover:bg-sky"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -66,82 +72,82 @@ function RideDetailInner({
 
       <div className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-[#EBF5FF] px-3 py-1 text-xs font-bold text-[#0033A0]">
-            Zona {wahana.zona}
+          <span className="rounded-full bg-sky px-3 py-1 text-xs font-bold text-brand">
+            {t.zonePrefix} {formatZoneName(localized.zona, lang)}
           </span>
-          <LampuBadge status={wahana.status_lampu} />
-          <CrowdBadge crowd={wahana.crowd_meter} />
+          <LampuBadge status={localized.status_lampu} />
+          <CrowdBadge crowd={localized.crowd_meter} />
         </div>
 
         <h2
           id="ride-dialog-title"
-          className="mt-3 text-2xl font-bold tracking-tight text-[#0F2347] sm:text-3xl"
+          className="mt-3 text-2xl font-bold tracking-tight text-ink sm:text-3xl"
           style={{ fontFamily: "var(--font-display)" }}
         >
-          {wahana.nama_wahana}
+          {localized.nama_wahana}
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-          {wahana.deskripsi}
+        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+          {localized.deskripsi}
         </p>
 
-        <dl className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC] p-4 text-sm">
+        <dl className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-line bg-soft p-4 text-sm">
           <div className="flex items-start gap-2.5">
             <Ruler
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#0033A0]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-brand"
               aria-hidden="true"
             />
             <div>
-              <dt className="text-xs font-medium text-[#475569]">
-                Tinggi Minimal
+              <dt className="text-xs font-medium text-ink-muted">
+                {t.minHeight}
               </dt>
-              <dd className="font-bold tabular-nums text-[#0F2347]">
-                {wahana.tinggi_minimal_cm > 0
-                  ? `${wahana.tinggi_minimal_cm} cm`
-                  : "Semua tinggi"}
+              <dd className="font-bold tabular-nums text-ink">
+                {localized.tinggi_minimal_cm > 0
+                  ? `${localized.tinggi_minimal_cm} cm`
+                  : t.allHeights}
               </dd>
             </div>
           </div>
           <div className="flex items-start gap-2.5">
             <Users
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#0033A0]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-brand"
               aria-hidden="true"
             />
             <div>
-              <dt className="text-xs font-medium text-[#475569]">
-                Kapasitas Kloter
+              <dt className="text-xs font-medium text-ink-muted">
+                {t.batchCap}
               </dt>
-              <dd className="font-bold tabular-nums text-[#0F2347]">
-                {wahana.kapasitas_kloter} kursi
+              <dd className="font-bold tabular-nums text-ink">
+                {localized.kapasitas_kloter} {t.seatsUnit}
               </dd>
             </div>
           </div>
           <div className="flex items-start gap-2.5">
             <Clock
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#0033A0]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-brand"
               aria-hidden="true"
             />
             <div>
-              <dt className="text-xs font-medium text-[#475569]">
-                Durasi Main
+              <dt className="text-xs font-medium text-ink-muted">
+                {t.duration}
               </dt>
-              <dd className="font-bold tabular-nums text-[#0F2347]">
-                {wahana.durasi_menit} menit
+              <dd className="font-bold tabular-nums text-ink">
+                {localized.durasi_menit} {t.minutesUnit}
               </dd>
             </div>
           </div>
           <div className="flex items-start gap-2.5">
             <Ticket
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#0033A0]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-brand"
               aria-hidden="true"
             />
             <div>
-              <dt className="text-xs font-medium text-[#475569]">
-                Kloter Berjalan
+              <dt className="text-xs font-medium text-ink-muted">
+                {t.activeBatch}
               </dt>
-              <dd className="font-bold tabular-nums text-[#0F2347]">
-                Kloter {wahana.kloter_berjalan}
-                {typeof wahana.jumlah_antrean_aktif === "number"
-                  ? ` (${wahana.jumlah_antrean_aktif} mengantre)`
+              <dd className="font-bold tabular-nums text-ink">
+                {t.batchLabel} {localized.kloter_berjalan}
+                {typeof localized.jumlah_antrean_aktif === "number"
+                  ? ` (${localized.jumlah_antrean_aktif} ${t.queuingUnit})`
                   : ""}
               </dd>
             </div>
@@ -152,27 +158,27 @@ function RideDetailInner({
           {createdQueue ? (
             <div
               role="status"
-              className="rounded-2xl border border-[#86EFAC] bg-[#DCFCE7] p-4 text-[#14532D]"
+              className="badge-green rounded-2xl border p-4"
             >
               <p className="text-xs font-bold uppercase tracking-wider">
-                Antrean Virtual Berhasil Diambil
+                {t.queueSuccessTitle}
               </p>
               <div className="mt-2 flex items-baseline justify-between gap-4">
                 <span className="text-2xl font-bold tabular-nums">
                   {createdQueue.nomor_antrean}
                 </span>
                 <span className="text-sm font-semibold">
-                  Kloter {createdQueue.nomor_kloter} · Estimasi{" "}
-                  {createdQueue.estimasi_tunggu_menit} menit
+                  {t.batchLabel} {createdQueue.nomor_kloter} · {t.estWait}{" "}
+                  {createdQueue.estimasi_tunggu_menit} {t.minutesUnit}
                 </span>
               </div>
               <div className="mt-3">
                 <Link
                   href="/tiket-saya"
                   onClick={onRequestClose}
-                  className="inline-flex min-h-[44px] items-center rounded-full bg-[#0033A0] px-5 py-2 text-sm font-bold text-white"
+                  className="inline-flex min-h-[44px] items-center rounded-full bg-brand-solid px-5 py-2 text-sm font-bold text-white hover:bg-brand-solid-hover"
                 >
-                  Lihat di Tiket &amp; Antrean Saya
+                  {t.viewMyQueue}
                 </Link>
               </div>
             </div>
@@ -181,24 +187,21 @@ function RideDetailInner({
               {errorMsg ? (
                 <div
                   role="alert"
-                  className="mb-3 rounded-xl border border-[#FCA5A5] bg-[#FEE2E2] px-4 py-3 text-sm font-semibold text-[#7F1D1D]"
+                  className="badge-red mb-3 rounded-xl border px-4 py-3 text-sm font-semibold"
                 >
                   {errorMsg}
                 </div>
               ) : null}
 
               {!token ? (
-                <div className="flex flex-col gap-3 rounded-2xl border border-[#CBE2FF] bg-[#EBF5FF] p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm text-[#0F2347]">
-                    Masuk akun terlebih dahulu untuk mengambil slot antrean
-                    virtual wahana ini.
-                  </p>
+                <div className="flex flex-col gap-3 rounded-2xl border border-line-sky bg-sky p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-ink">{t.loginRequired}</p>
                   <Link
                     href="/masuk"
                     onClick={onRequestClose}
-                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-[#0033A0] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#002678]"
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-brand-solid px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-solid-hover"
                   >
-                    Masuk Akun
+                    {t.loginBtn}
                   </Link>
                 </div>
               ) : (
@@ -207,20 +210,20 @@ function RideDetailInner({
                     type="button"
                     disabled={loading || wahana.status_lampu === "Maintenance"}
                     onClick={handleTakeQueue}
-                    className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full bg-[#0033A0] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#002678] disabled:bg-[#E2EAF4] disabled:text-[#475569]"
+                    className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full bg-brand-solid px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-solid-hover disabled:bg-surface-disabled disabled:text-ink-muted"
                   >
                     {wahana.status_lampu === "Maintenance"
-                      ? "Wahana Sedang Maintenance"
+                      ? t.maintenanceBtn
                       : loading
-                        ? "Memproses Antrean..."
-                        : "Ambil Antrean Virtual"}
+                        ? t.processingBtn
+                        : t.claimBtn}
                   </button>
                   <button
                     type="button"
                     onClick={onRequestClose}
-                    className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-[#B9C8DC] px-5 py-3 text-sm font-semibold text-[#0F2347] hover:bg-[#F4F8FC]"
+                    className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-line-input px-5 py-3 text-sm font-semibold text-ink hover:bg-soft"
                   >
-                    Tutup
+                    {t.closeBtn}
                   </button>
                 </div>
               )}
@@ -278,7 +281,7 @@ export function RideDetailDialog({
         }
         pressedOutsideRef.current = false;
       }}
-      className="m-auto max-h-[90dvh] w-[min(94vw,620px)] overflow-y-auto rounded-2xl border border-[#DCE6F5] bg-white p-0 text-[#0F2347] shadow-2xl"
+      className="m-auto max-h-[90dvh] w-[min(94vw,620px)] overflow-y-auto rounded-2xl border border-line bg-card p-0 text-ink shadow-2xl"
     >
       {wahana ? (
         <RideDetailInner

@@ -14,24 +14,25 @@ import {
   useAuthToken,
   useAuthUser,
 } from "@/lib/api";
+import {
+  formatLocaleDate,
+  formatQuotaNumber,
+  formatStatusLabel,
+  getCopy,
+  localizePaket,
+} from "@/lib/i18n";
+import { useLang } from "@/lib/preferences";
 import type {
   KawasanInfo,
   PaketTiket,
   ReservasiTiket,
 } from "@/lib/types";
 
-function formatTanggalIndo(isoDate: string): string {
-  const dt = new Date(`${isoDate}T00:00:00`);
-  return new Intl.DateTimeFormat("id-ID", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(dt);
-}
-
 function PesanContent() {
   const searchParams = useSearchParams();
   const initialPaketId = Number(searchParams.get("paket") || "0");
+  const lang = useLang();
+  const t = useMemo(() => getCopy(lang).pesanPage, [lang]);
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [kawasan, setKawasan] = useState<KawasanInfo | null>(null);
@@ -46,8 +47,15 @@ function PesanContent() {
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    api?: string;
+    fallbackKey?: "loadErr" | "needLoginErr" | "txErr";
+  } | null>(null);
   const [issuedTicket, setIssuedTicket] = useState<ReservasiTiket | null>(null);
+
+  const errorMsg =
+    errorState?.api ??
+    (errorState?.fallbackKey ? t[errorState.fallbackKey] : null);
 
   useEffect(() => {
     let active = true;
@@ -71,7 +79,7 @@ function PesanContent() {
       })
       .catch(() => {
         if (active) {
-          setErrorMsg("Gagal memuat jadwal kuota dan paket tiket.");
+          setErrorState({ fallbackKey: "loadErr" });
         }
       })
       .finally(() => {
@@ -83,9 +91,14 @@ function PesanContent() {
     };
   }, [initialPaketId]);
 
+  const localizedPakets = useMemo(
+    () => paketList.map((p) => localizePaket(p, lang)),
+    [paketList, lang]
+  );
+
   const selectedPaket = useMemo(
-    () => paketList.find((p) => p.id === selectedPaketId) || null,
-    [paketList, selectedPaketId]
+    () => localizedPakets.find((p) => p.id === selectedPaketId) || null,
+    [localizedPakets, selectedPaketId]
   );
 
   const selectedQuota = useMemo(
@@ -101,13 +114,11 @@ function PesanContent() {
     e.preventDefault();
     if (!selectedPaket || !selectedTanggal) return;
     if (!hasToken) {
-      setErrorMsg(
-        "Silakan masuk akun terlebih dahulu sebelum menyelesaikan pemesanan."
-      );
+      setErrorState({ fallbackKey: "needLoginErr" });
       return;
     }
     setSubmitting(true);
-    setErrorMsg(null);
+    setErrorState(null);
     try {
       const created = await api.createReservasi({
         paket_id: selectedPaket.id,
@@ -118,9 +129,9 @@ function PesanContent() {
       setIssuedTicket(created);
     } catch (err) {
       if (err instanceof ApiError) {
-        setErrorMsg(err.message);
+        setErrorState({ api: err.message });
       } else {
-        setErrorMsg("Transaksi gagal diproses. Coba ulangi beberapa saat lagi.");
+        setErrorState({ fallbackKey: "txErr" });
       }
     } finally {
       setSubmitting(false);
@@ -129,18 +140,15 @@ function PesanContent() {
 
   return (
     <main id="main-content" tabIndex={-1} className="flex-1">
-      <section className="border-b border-[#DCE6F5] bg-[#F4F8FC] py-9">
+      <section className="border-b border-line bg-soft py-9">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <h1
-            className="text-3xl font-bold tracking-tight text-[#0033A0] sm:text-4xl"
+            className="text-3xl font-bold tracking-tight text-brand sm:text-4xl"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            Pesan Tiket Masuk &amp; Paket Wisata
+            {t.title}
           </h1>
-          <p className="mt-2 text-sm text-[#475569]">
-            Pilih tanggal kunjungan dengan kuota tersedia, tentukan paket, dan
-            terima E-Ticket QR secara instan.
-          </p>
+          <p className="mt-2 text-sm text-ink-muted">{t.sub}</p>
         </div>
       </section>
 
@@ -149,76 +157,76 @@ function PesanContent() {
           <div className="mx-auto max-w-xl">
             <div
               role="status"
-              className="overflow-hidden rounded-2xl border border-[#DCE6F5] bg-white text-[#0F2347] shadow-xl"
+              className="overflow-hidden rounded-2xl border border-line bg-card text-ink shadow-xl"
             >
               <div className="p-6">
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#86EFAC] bg-[#DCFCE7] px-3 py-1 text-xs font-bold text-[#14532D]">
+                <div className="badge-green inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold">
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Pembayaran Berhasil · E-Ticket Terbit</span>
+                  <span>{t.badgeIssued}</span>
                 </div>
                 <h2
-                  className="mt-4 text-2xl font-bold text-[#0F2347]"
+                  className="mt-4 text-2xl font-bold text-ink"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
-                  {issuedTicket.paket?.nama_paket || selectedPaket?.nama_paket}
+                  {(issuedTicket.paket
+                    ? localizePaket(issuedTicket.paket, lang).nama_paket
+                    : undefined) || selectedPaket?.nama_paket}
                 </h2>
                 <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <dt className="text-xs text-[#475569]">Kode Booking</dt>
-                    <dd className="font-bold tabular-nums text-[#0033A0]">
+                    <dt className="text-xs text-ink-muted">{t.bookingCode}</dt>
+                    <dd className="font-bold tabular-nums text-brand">
                       {issuedTicket.kode_booking}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-[#475569]">
-                      Tanggal Kunjungan
-                    </dt>
+                    <dt className="text-xs text-ink-muted">{t.visitDate}</dt>
                     <dd className="font-bold">
-                      {formatTanggalIndo(issuedTicket.tanggal_kunjungan)}
+                      {formatLocaleDate(issuedTicket.tanggal_kunjungan, lang)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-[#475569]">Jumlah Tiket</dt>
+                    <dt className="text-xs text-ink-muted">{t.ticketQty}</dt>
                     <dd className="font-bold tabular-nums">
-                      {issuedTicket.jumlah_tiket} pengunjung
+                      {issuedTicket.jumlah_tiket} {t.visitorUnit}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-[#475569]">Status Masuk</dt>
-                    <dd className="font-bold text-[#14532D]">
-                      {issuedTicket.status_kunjungan}
+                    <dt className="text-xs text-ink-muted">{t.entryStatus}</dt>
+                    <dd className="font-bold text-brand">
+                      {formatStatusLabel(issuedTicket.status_kunjungan, lang)}
                     </dd>
                   </div>
                 </dl>
               </div>
 
-              <div className="ticket-divider bg-[#F4F8FC] p-6 text-center text-[#0F2347]">
-                <div className="mx-auto inline-block rounded-xl border border-[#DCE6F5] bg-white p-4">
+              <div className="ticket-divider bg-soft p-6 text-center text-ink">
+                <div className="mx-auto inline-block rounded-xl border border-line bg-white p-4">
                   <QRCodeSVG
                     value={issuedTicket.qr_token}
                     size={180}
                     level="M"
-                    title={`QR Code Tiket ${issuedTicket.kode_booking}`}
+                    title={`QR Code ${issuedTicket.kode_booking}`}
                   />
                 </div>
-                <p className="mt-3 text-xs font-semibold text-[#475569]">
-                  Token Check-in Gerbang:
+                <p className="mt-3 text-xs font-semibold text-ink-muted">
+                  {t.gateTokenLabel}
                 </p>
-                <p className="mt-0.5 text-sm font-bold tabular-nums text-[#0033A0]">
+                <p className="mt-0.5 text-sm font-bold tabular-nums text-brand">
                   {issuedTicket.qr_token}
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-3">
                   <Link
                     href="/tiket-saya"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#0033A0] px-5 py-2.5 text-sm font-bold text-white"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand-solid px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-solid-hover"
                   >
-                    Buka Halaman Tiket Saya
+                    {t.openMyTickets}
                   </Link>
                   <Link
                     href="/wahana"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#0033A0] bg-white px-5 py-2.5 text-sm font-bold text-[#0033A0]"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2.5 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                   >
-                    Lihat Daftar Wahana
+                    {t.browseRides}
                   </Link>
                 </div>
               </div>
@@ -226,28 +234,25 @@ function PesanContent() {
           </div>
         ) : (
           <>
-            <nav aria-label="Tahapan pemesanan" className="mb-6">
+            <nav aria-label={t.stepsAria} className="mb-6">
               <ol className="grid gap-2 sm:grid-cols-3">
-                {[
-                  { id: 1, title: "1. Tanggal & Paket" },
-                  { id: 2, title: "2. Jumlah & Pengunjung" },
-                  { id: 3, title: "3. Konfirmasi & Bayar" },
-                ].map((item) => {
-                  const active = step === item.id;
-                  const done = step > item.id;
+                {t.steps.map((title, idx) => {
+                  const stepNum = (idx + 1) as 1 | 2 | 3;
+                  const active = step === stepNum;
+                  const done = step > stepNum;
                   return (
                     <li
-                      key={item.id}
+                      key={stepNum}
                       aria-current={active ? "step" : undefined}
                       className={`rounded-xl border px-4 py-3 text-sm font-bold ${
                         active
-                          ? "border-[#0033A0] bg-[#0033A0] text-white"
+                          ? "border-brand-solid bg-brand-solid text-white"
                           : done
-                            ? "border-[#86EFAC] bg-[#DCFCE7] text-[#14532D]"
-                            : "border-[#DCE6F5] bg-[#F4F8FC] text-[#475569]"
+                            ? "badge-green"
+                            : "border-line bg-soft text-ink-muted"
                       }`}
                     >
-                      {item.title}
+                      {title}
                     </li>
                   );
                 })}
@@ -257,14 +262,14 @@ function PesanContent() {
             {errorMsg ? (
               <div
                 role="alert"
-                className="mb-6 rounded-xl border border-[#FCA5A5] bg-[#FEE2E2] p-4 text-sm font-semibold text-[#7F1D1D]"
+                className="badge-red mb-6 rounded-xl border p-4 text-sm font-semibold"
               >
                 {errorMsg}
               </div>
             ) : null}
 
             {loading ? (
-              <div className="h-80 animate-pulse rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC]" />
+              <div className="h-80 animate-pulse rounded-2xl border border-line bg-soft" />
             ) : (
               <div className="grid gap-6 lg:grid-cols-12">
                 <form
@@ -272,17 +277,16 @@ function PesanContent() {
                   className="space-y-6 lg:col-span-8"
                 >
                   {step === 1 ? (
-                    <div className="space-y-6 rounded-2xl border border-[#DCE6F5] bg-white p-5 shadow-[0_4px_18px_rgba(0,51,160,0.04)] sm:p-6">
+                    <div className="shadow-card space-y-6 rounded-2xl border border-line bg-card p-5 sm:p-6">
                       <fieldset>
                         <legend
-                          className="text-xl font-bold text-[#0F2347]"
+                          className="text-xl font-bold text-ink"
                           style={{ fontFamily: "var(--font-display)" }}
                         >
-                          Pilih Tanggal Kunjungan
+                          {t.selectDateTitle}
                         </legend>
-                        <p className="mt-1 text-xs text-[#475569]">
-                          Kuota harian diperbarui otomatis sesuai jadwal
-                          kunjungan kawasan.
+                        <p className="mt-1 text-xs text-ink-muted">
+                          {t.selectDateSub}
                         </p>
                         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                           {kawasan?.kalender_kuota.slice(0, 8).map((hari) => {
@@ -295,10 +299,10 @@ function PesanContent() {
                                 key={hari.tanggal}
                                 className={`flex flex-col rounded-xl border-2 p-3 text-left transition-colors ${
                                   full
-                                    ? "cursor-not-allowed border-[#DCE6F5] bg-[#F4F8FC] opacity-55"
+                                    ? "cursor-not-allowed border-line bg-soft opacity-55"
                                     : chosen
-                                      ? "border-[#0033A0] bg-[#EBF5FF]"
-                                      : "border-[#DCE6F5] bg-white hover:border-[#0033A0]/50"
+                                      ? "border-line-brand bg-sky"
+                                      : "border-line bg-card hover:border-line-brand/70"
                                 }`}
                               >
                                 <input
@@ -312,17 +316,20 @@ function PesanContent() {
                                   }
                                   className="visually-hidden"
                                 />
-                                <span className="text-xs font-bold text-[#0F2347]">
-                                  {formatTanggalIndo(hari.tanggal)}
+                                <span className="text-xs font-bold text-ink">
+                                  {formatLocaleDate(hari.tanggal, lang)}
                                 </span>
                                 <span
                                   className={`mt-1 text-[11px] font-bold tabular-nums ${
-                                    full ? "text-[#7F1D1D]" : "text-[#14532D]"
+                                    full ? "text-[#FCA5A5]" : "text-brand"
                                   }`}
                                 >
                                   {full
-                                    ? "Kuota Penuh"
-                                    : `Sisa ${hari.sisa_kuota.toLocaleString("id-ID")}`}
+                                    ? t.quotaFull
+                                    : `${t.quotaLeftPrefix} ${formatQuotaNumber(
+                                        hari.sisa_kuota,
+                                        lang
+                                      )}`}
                                 </span>
                               </label>
                             );
@@ -330,23 +337,23 @@ function PesanContent() {
                         </div>
                       </fieldset>
 
-                      <fieldset className="border-t border-[#DCE6F5] pt-6">
+                      <fieldset className="border-t border-line pt-6">
                         <legend
-                          className="text-xl font-bold text-[#0F2347]"
+                          className="text-xl font-bold text-ink"
                           style={{ fontFamily: "var(--font-display)" }}
                         >
-                          Pilih Paket Tiket
+                          {t.selectPkgTitle}
                         </legend>
                         <div className="mt-4 grid gap-3">
-                          {paketList.map((paket) => {
+                          {localizedPakets.map((paket) => {
                             const chosen = selectedPaketId === paket.id;
                             return (
                               <label
                                 key={paket.id}
                                 className={`flex flex-col justify-between gap-3 rounded-xl border-2 p-4 sm:flex-row sm:items-center ${
                                   chosen
-                                    ? "border-[#0033A0] bg-[#EBF5FF]"
-                                    : "border-[#DCE6F5] bg-white hover:border-[#0033A0]/50"
+                                    ? "border-line-brand bg-sky"
+                                    : "border-line bg-card hover:border-line-brand/70"
                                 }`}
                               >
                                 <div className="flex items-start gap-3">
@@ -358,18 +365,19 @@ function PesanContent() {
                                     onChange={() =>
                                       setSelectedPaketId(paket.id)
                                     }
-                                    className="mt-1 h-4 w-4 accent-[#0033A0]"
+                                    style={{ accentColor: "var(--brand-solid)" }}
+                                    className="mt-1 h-4 w-4"
                                   />
                                   <div>
-                                    <span className="block text-sm font-bold text-[#0F2347]">
+                                    <span className="block text-sm font-bold text-ink">
                                       {paket.nama_paket}
                                     </span>
-                                    <span className="mt-0.5 block text-xs text-[#475569]">
+                                    <span className="mt-0.5 block text-xs text-ink-muted">
                                       {paket.deskripsi}
                                     </span>
                                   </div>
                                 </div>
-                                <span className="shrink-0 text-base font-bold tabular-nums text-[#0033A0]">
+                                <span className="shrink-0 text-base font-bold tabular-nums text-brand">
                                   {formatRupiah(paket.harga)}
                                 </span>
                               </label>
@@ -383,49 +391,49 @@ function PesanContent() {
                           type="button"
                           onClick={() => setStep(2)}
                           disabled={!selectedTanggal || !selectedPaket}
-                          className="inline-flex min-h-[48px] items-center rounded-full bg-[#0033A0] px-6 py-3 text-sm font-bold text-white hover:bg-[#002678] disabled:bg-[#E2EAF4] disabled:text-[#475569]"
+                          className="inline-flex min-h-[48px] items-center rounded-full bg-brand-solid px-6 py-3 text-sm font-bold text-white hover:bg-brand-solid-hover disabled:bg-surface-disabled disabled:text-ink-muted"
                         >
-                          Lanjut ke Jumlah &amp; Pengunjung
+                          {t.nextStep2}
                         </button>
                       </div>
                     </div>
                   ) : null}
 
                   {step === 2 ? (
-                    <div className="space-y-6 rounded-2xl border border-[#DCE6F5] bg-white p-5 shadow-[0_4px_18px_rgba(0,51,160,0.04)] sm:p-6">
+                    <div className="shadow-card space-y-6 rounded-2xl border border-line bg-card p-5 sm:p-6">
                       <div>
                         <h2
-                          className="text-xl font-bold text-[#0F2347]"
+                          className="text-xl font-bold text-ink"
                           style={{ fontFamily: "var(--font-display)" }}
                         >
-                          Jumlah Tiket &amp; Data Pemesan
+                          {t.step2Title}
                         </h2>
-                        <div className="mt-4 flex items-center justify-between rounded-xl border border-[#DCE6F5] bg-[#F4F8FC] p-4">
+                        <div className="mt-4 flex items-center justify-between rounded-xl border border-line bg-soft p-4">
                           <div>
-                            <p className="text-sm font-bold text-[#0F2347]">
-                              Jumlah Pengunjung
+                            <p className="text-sm font-bold text-ink">
+                              {t.guestCountLabel}
                             </p>
-                            <p className="text-xs text-[#475569]">
-                              Maksimal 10 tiket per transaksi
+                            <p className="text-xs text-ink-muted">
+                              {t.guestLimitNote}
                             </p>
                           </div>
                           <div className="flex items-center gap-3">
                             <button
                               type="button"
-                              aria-label="Kurangi jumlah tiket"
+                              aria-label={t.decAria}
                               onClick={() =>
                                 setJumlahTiket((prev) => Math.max(1, prev - 1))
                               }
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#B9C8DC] bg-white text-[#0F2347]"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line-input bg-card text-ink"
                             >
                               <Minus className="h-4 w-4" aria-hidden="true" />
                             </button>
-                            <span className="min-w-[2ch] text-center text-lg font-bold tabular-nums text-[#0033A0]">
+                            <span className="min-w-[2ch] text-center text-lg font-bold tabular-nums text-brand">
                               {jumlahTiket}
                             </span>
                             <button
                               type="button"
-                              aria-label="Tambah jumlah tiket"
+                              aria-label={t.incAria}
                               onClick={() =>
                                 setJumlahTiket((prev) =>
                                   Math.min(
@@ -434,7 +442,7 @@ function PesanContent() {
                                   )
                                 )
                               }
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#B9C8DC] bg-white text-[#0F2347]"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line-input bg-card text-ink"
                             >
                               <Plus className="h-4 w-4" aria-hidden="true" />
                             </button>
@@ -442,37 +450,30 @@ function PesanContent() {
                         </div>
                       </div>
 
-                      <div className="border-t border-[#DCE6F5] pt-5">
+                      <div className="border-t border-line pt-5">
                         {hasToken && user ? (
-                          <div className="rounded-xl border border-[#86EFAC] bg-[#DCFCE7] p-4 text-sm text-[#14532D]">
-                            <p className="font-bold">
-                              Tiket akan diterbitkan ke akun berikut:
-                            </p>
+                          <div className="badge-green rounded-xl border p-4 text-sm">
+                            <p className="font-bold">{t.issuedToTitle}</p>
                             <p className="mt-1 font-semibold">
                               {user.nama_lengkap} ({user.email})
                             </p>
                           </div>
                         ) : (
-                          <div className="rounded-xl border border-[#FCD34D] bg-[#FEF3C7] p-4 text-sm text-[#78350F]">
-                            <p className="font-bold">
-                              Kamu belum masuk akun Jelajahin.
-                            </p>
-                            <p className="mt-1">
-                              Masuk atau daftar terlebih dahulu supaya E-Ticket
-                              otomatis tersimpan ke akunmu.
-                            </p>
+                          <div className="badge-amber rounded-xl border p-4 text-sm">
+                            <p className="font-bold">{t.notLoggedTitle}</p>
+                            <p className="mt-1">{t.notLoggedSub}</p>
                             <div className="mt-3 flex flex-wrap gap-2">
                               <Link
                                 href="/masuk"
-                                className="inline-flex min-h-[44px] items-center rounded-full bg-[#0033A0] px-5 py-2 text-xs font-bold text-white"
+                                className="inline-flex min-h-[44px] items-center rounded-full bg-brand-solid px-5 py-2 text-xs font-bold text-white"
                               >
-                                Masuk Akun
+                                {t.loginBtn}
                               </Link>
                               <Link
                                 href="/daftar"
-                                className="inline-flex min-h-[44px] items-center rounded-full border border-[#0033A0] bg-white px-5 py-2 text-xs font-bold text-[#0033A0]"
+                                className="inline-flex min-h-[44px] items-center rounded-full border border-line-brand bg-card px-5 py-2 text-xs font-bold text-brand"
                               >
-                                Daftar Baru
+                                {t.registerBtn}
                               </Link>
                             </div>
                           </div>
@@ -483,51 +484,39 @@ function PesanContent() {
                         <button
                           type="button"
                           onClick={() => setStep(1)}
-                          className="inline-flex min-h-[48px] items-center rounded-full border border-[#B9C8DC] bg-white px-5 py-3 text-sm font-semibold text-[#0F2347]"
+                          className="inline-flex min-h-[48px] items-center rounded-full border border-line-input bg-card px-5 py-3 text-sm font-semibold text-ink hover:bg-soft"
                         >
-                          Kembali
+                          {t.backBtn}
                         </button>
                         <button
                           type="button"
                           onClick={() => setStep(3)}
-                          className="inline-flex min-h-[48px] items-center rounded-full bg-[#0033A0] px-6 py-3 text-sm font-bold text-white hover:bg-[#002678]"
+                          className="inline-flex min-h-[48px] items-center rounded-full bg-brand-solid px-6 py-3 text-sm font-bold text-white hover:bg-brand-solid-hover"
                         >
-                          Lanjut ke Pembayaran
+                          {t.nextStep3}
                         </button>
                       </div>
                     </div>
                   ) : null}
 
                   {step === 3 ? (
-                    <div className="space-y-6 rounded-2xl border border-[#DCE6F5] bg-white p-5 shadow-[0_4px_18px_rgba(0,51,160,0.04)] sm:p-6">
+                    <div className="shadow-card space-y-6 rounded-2xl border border-line bg-card p-5 sm:p-6">
                       <fieldset>
                         <legend
-                          className="text-xl font-bold text-[#0F2347]"
+                          className="text-xl font-bold text-ink"
                           style={{ fontFamily: "var(--font-display)" }}
                         >
-                          Pilih Metode Pembayaran
+                          {t.payTitle}
                         </legend>
-                        <p className="mt-1 text-xs text-[#475569]">
-                          Setelah dikonfirmasi, E-Ticket QR langsung siap
-                          digunakan.
-                        </p>
+                        <p className="mt-1 text-xs text-ink-muted">{t.paySub}</p>
                         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                          {[
-                            {
-                              id: "QRIS Instan",
-                              desc: "Terverifikasi otomatis via QRIS",
-                            },
-                            {
-                              id: "Virtual Account",
-                              desc: "Transfer bank instan tanpa biaya",
-                            },
-                          ].map((m) => (
+                          {t.payments.map((m) => (
                             <label
                               key={m.id}
                               className={`flex items-start gap-3 rounded-xl border-2 p-4 ${
                                 metodeBayar === m.id
-                                  ? "border-[#0033A0] bg-[#EBF5FF]"
-                                  : "border-[#DCE6F5] bg-white"
+                                  ? "border-line-brand bg-sky"
+                                  : "border-line bg-card"
                               }`}
                             >
                               <input
@@ -536,13 +525,14 @@ function PesanContent() {
                                 value={m.id}
                                 checked={metodeBayar === m.id}
                                 onChange={() => setMetodeBayar(m.id)}
-                                className="mt-1 h-4 w-4 accent-[#0033A0]"
+                                style={{ accentColor: "var(--brand-solid)" }}
+                                className="mt-1 h-4 w-4"
                               />
                               <div>
-                                <span className="block text-sm font-bold text-[#0F2347]">
-                                  {m.id}
+                                <span className="block text-sm font-bold text-ink">
+                                  {m.label}
                                 </span>
-                                <span className="mt-0.5 block text-xs text-[#475569]">
+                                <span className="mt-0.5 block text-xs text-ink-muted">
                                   {m.desc}
                                 </span>
                               </div>
@@ -555,18 +545,18 @@ function PesanContent() {
                         <button
                           type="button"
                           onClick={() => setStep(2)}
-                          className="inline-flex min-h-[48px] items-center rounded-full border border-[#B9C8DC] bg-white px-5 py-3 text-sm font-semibold text-[#0F2347]"
+                          className="inline-flex min-h-[48px] items-center rounded-full border border-line-input bg-card px-5 py-3 text-sm font-semibold text-ink hover:bg-soft"
                         >
-                          Kembali
+                          {t.backBtn}
                         </button>
                         <button
                           type="submit"
                           disabled={submitting || !hasToken}
-                          className="inline-flex min-h-[48px] items-center rounded-full bg-[#FFB800] px-6 py-3 text-sm font-bold text-[#0F2347] hover:bg-[#F2AA00] disabled:bg-[#E2EAF4] disabled:text-[#475569]"
+                          className="inline-flex min-h-[48px] items-center rounded-full bg-[#FFB800] px-6 py-3 text-sm font-bold text-[#0F2347] hover:bg-[#F2AA00] disabled:bg-surface-disabled disabled:text-ink-muted"
                         >
                           {submitting
-                            ? "Memproses Tiket..."
-                            : `Bayar ${formatRupiah(totalHarga)} & Terbitkan E-Ticket`}
+                            ? t.payingBtn
+                            : t.payBtn(formatRupiah(totalHarga))}
                         </button>
                       </div>
                     </div>
@@ -574,64 +564,61 @@ function PesanContent() {
                 </form>
 
                 <aside className="lg:col-span-4">
-                  <div className="sticky top-24 rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC] p-5 sm:p-6">
+                  <div className="sticky top-24 rounded-2xl border border-line bg-soft p-5 sm:p-6">
                     <h2
-                      className="text-xl font-bold text-[#0F2347]"
+                      className="text-xl font-bold text-ink"
                       style={{ fontFamily: "var(--font-display)" }}
                     >
-                      Ringkasan Pesanan
+                      {t.summaryTitle}
                     </h2>
                     <dl className="mt-4 space-y-3 text-sm">
                       <div className="flex justify-between gap-2">
-                        <dt className="text-[#475569]">Tanggal Kunjungan</dt>
-                        <dd className="font-bold text-[#0F2347]">
+                        <dt className="text-ink-muted">{t.summaryDate}</dt>
+                        <dd className="font-bold text-ink">
                           {selectedTanggal
-                            ? formatTanggalIndo(selectedTanggal)
+                            ? formatLocaleDate(selectedTanggal, lang)
                             : "-"}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt className="text-[#475569]">Paket</dt>
-                        <dd className="text-right font-bold text-[#0F2347]">
+                        <dt className="text-ink-muted">{t.summaryPkg}</dt>
+                        <dd className="text-right font-bold text-ink">
                           {selectedPaket?.nama_paket || "-"}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt className="text-[#475569]">Harga Satuan</dt>
-                        <dd className="font-semibold tabular-nums text-[#0F2347]">
+                        <dt className="text-ink-muted">{t.summaryUnit}</dt>
+                        <dd className="font-semibold tabular-nums text-ink">
                           {selectedPaket
                             ? formatRupiah(selectedPaket.harga)
                             : "-"}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <dt className="text-[#475569]">Jumlah Tiket</dt>
-                        <dd className="font-semibold tabular-nums text-[#0F2347]">
-                          {jumlahTiket} orang
+                        <dt className="text-ink-muted">{t.summaryQty}</dt>
+                        <dd className="font-semibold tabular-nums text-ink">
+                          {jumlahTiket} {t.visitorUnit}
                         </dd>
                       </div>
                     </dl>
 
                     <div className="ticket-divider mt-5 pt-4">
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="text-sm font-bold text-[#0F2347]">
-                          Total Bayar
+                        <span className="text-sm font-bold text-ink">
+                          {t.summaryTotal}
                         </span>
-                        <span className="text-2xl font-bold tabular-nums text-[#0033A0]">
+                        <span className="text-2xl font-bold tabular-nums text-brand">
                           {formatRupiah(totalHarga)}
                         </span>
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#CBE2FF] bg-[#EBF5FF] p-3 text-xs text-[#0F2347]">
+                    <div className="mt-4 flex items-start gap-2 rounded-xl border border-line-sky bg-sky p-3 text-xs text-ink">
                       <ShieldCheck
-                        className="mt-0.5 h-4 w-4 shrink-0 text-[#0033A0]"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-brand"
                         aria-hidden="true"
                       />
-                      <span>
-                        Setelah terbit, E-Ticket dapat langsung dibuka di
-                        halaman Tiket Saya untuk scan masuk gerbang.
-                      </span>
+                      <span>{t.summaryNote}</span>
                     </div>
                   </div>
                 </aside>
@@ -646,12 +633,12 @@ function PesanContent() {
 
 export default function PesanPage() {
   return (
-    <div className="flex min-h-full flex-col bg-white text-[#0F2347]">
+    <div className="flex min-h-full flex-col bg-canvas text-ink">
       <Navbar />
       <Suspense
         fallback={
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6">
-            <div className="h-72 animate-pulse rounded-2xl bg-[#F4F8FC]" />
+            <div className="h-72 animate-pulse rounded-2xl bg-soft" />
           </main>
         }
       >

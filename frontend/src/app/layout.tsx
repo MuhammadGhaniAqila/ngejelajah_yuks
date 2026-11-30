@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Poppins } from "next/font/google";
+import { SkipLink } from "@/components/SkipLink";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -28,15 +29,20 @@ export default function RootLayout({
   return (
     <html
       lang="id"
+      suppressHydrationWarning
       className={`${poppins.variable} ${jakartaSans.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-white text-[#0F2347]">
-        <a
-          href="#main-content"
-          className="visually-hidden focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[#FFB800] focus:px-4 focus:py-2 focus:font-bold focus:text-[#0F2347]"
-        >
-          Lewati ke konten utama
-        </a>
+      <head>
+        <meta name="color-scheme" content="light dark" suppressHydrationWarning />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector(\'meta[name="color-scheme"]\').content=s;var l=localStorage.getItem("jelajahin_lang");if(l==="id"||l==="en")document.documentElement.lang=l;}catch(e){}',
+          }}
+        />
+      </head>
+      <body className="min-h-full flex flex-col bg-canvas text-ink">
+        <SkipLink />
         {children}
       </body>
     </html>

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
+import { getCopy } from "@/lib/i18n";
+import { useLang } from "@/lib/preferences";
 import { PhotoSlot } from "./PhotoSlot";
 
 export interface PortalModalItem {
@@ -25,6 +27,8 @@ export function PortalDetailDialog({
   item: PortalModalItem | null;
   onClose: () => void;
 }) {
+  const lang = useLang();
+  const t = getCopy(lang).portalDialog;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressedOutsideRef = useRef(false);
 
@@ -66,21 +70,21 @@ export function PortalDetailDialog({
         }
         pressedOutsideRef.current = false;
       }}
-      className="m-auto max-h-[90dvh] w-[min(94vw,640px)] overflow-y-auto rounded-2xl border border-[#DCE6F5] bg-white p-0 text-[#0F2347] shadow-2xl"
+      className="m-auto max-h-[90dvh] w-[min(94vw,640px)] overflow-y-auto rounded-2xl border border-line bg-card p-0 text-ink shadow-2xl"
     >
       {item ? (
         <div>
-          <div className="relative aspect-video w-full border-b border-[#DCE6F5]">
+          <div className="relative aspect-video w-full border-b border-line">
             <PhotoSlot
               src={item.imageUrl}
               alt={item.title}
-              label={item.photoLabel || "Foto Area"}
+              label={item.photoLabel || t.fallbackLabel}
             />
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              aria-label="Tutup jendela detail"
-              className="absolute top-3 right-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#DCE6F5] bg-white/95 text-[#0F2347] shadow-sm hover:bg-[#EBF5FF]"
+              aria-label={t.closeAria}
+              className="absolute top-3 right-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line bg-card/95 text-ink shadow-sm hover:bg-sky"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -88,27 +92,27 @@ export function PortalDetailDialog({
 
           <div className="p-5 sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#EBF5FF] px-3 py-1 text-xs font-bold text-[#0033A0]">
+              <span className="rounded-full bg-sky px-3 py-1 text-xs font-bold text-brand">
                 {item.badge}
               </span>
-              <span className="text-xs font-semibold text-[#475569]">
+              <span className="text-xs font-semibold text-ink-muted">
                 {item.meta}
               </span>
             </div>
 
             <h2
               id="portal-dialog-title"
-              className="mt-3 text-2xl font-bold text-[#0F2347]"
+              className="mt-3 text-2xl font-bold text-ink"
               style={{ fontFamily: "var(--font-display)" }}
             >
               {item.title}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
               {item.description}
             </p>
 
             {item.paragraphs && item.paragraphs.length > 0 ? (
-              <div className="mt-4 space-y-3 border-t border-[#E6EEF8] pt-4 text-sm leading-relaxed text-[#0F2347]">
+              <div className="mt-4 space-y-3 border-t border-line-soft pt-4 text-sm leading-relaxed text-ink">
                 {item.paragraphs.map((p, idx) => (
                   <p key={idx}>{p}</p>
                 ))}
@@ -116,7 +120,7 @@ export function PortalDetailDialog({
             ) : null}
 
             {item.highlights && item.highlights.length > 0 ? (
-              <ul className="mt-4 space-y-1.5 rounded-xl border border-[#DCE6F5] bg-[#F4F8FC] p-4 text-xs font-medium text-[#0F2347]">
+              <ul className="mt-4 space-y-1.5 rounded-xl border border-line bg-soft p-4 text-xs font-medium text-ink">
                 {item.highlights.map((h, idx) => (
                   <li key={idx}>• {h}</li>
                 ))}
@@ -128,7 +132,7 @@ export function PortalDetailDialog({
                 <Link
                   href={item.ctaHref}
                   onClick={() => dialogRef.current?.close()}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#0033A0] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#002678]"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand-solid px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-solid-hover"
                 >
                   {item.ctaLabel}
                 </Link>
@@ -136,9 +140,9 @@ export function PortalDetailDialog({
               <button
                 type="button"
                 onClick={() => dialogRef.current?.close()}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#B9C8DC] px-5 py-2.5 text-sm font-semibold text-[#0F2347] hover:bg-[#F4F8FC]"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-line-input px-5 py-2.5 text-sm font-semibold text-ink hover:bg-soft"
               >
-                Tutup
+                {t.close}
               </button>
             </div>
           </div>

@@ -10,6 +10,8 @@ import {
   type PortalModalItem,
 } from "@/components/PortalDetailDialog";
 import { api } from "@/lib/api";
+import { formatCategoryName, getCopy, localizeBlog } from "@/lib/i18n";
+import { useLang } from "@/lib/preferences";
 import type { BlogPost } from "@/lib/types";
 
 const KATEGORI_TABS = [
@@ -20,6 +22,10 @@ const KATEGORI_TABS = [
 ] as const;
 
 export default function BlogPage() {
+  const lang = useLang();
+  const copy = useMemo(() => getCopy(lang), [lang]);
+  const t = copy.blogPage;
+
   const [blogList, setBlogList] = useState<BlogPost[]>([]);
   const [kategori, setKategori] =
     useState<(typeof KATEGORI_TABS)[number]>("Semua");
@@ -27,17 +33,15 @@ export default function BlogPage() {
     null
   );
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hasError, setHasError] = useState(false);
 
   const loadBlog = useCallback(() => {
     setLoading(true);
-    setErrorMsg(null);
+    setHasError(false);
     return api
       .getBlog()
       .then((data) => setBlogList(data))
-      .catch(() =>
-        setErrorMsg("Gagal memuat artikel & panduan. Silakan muat ulang.")
-      )
+      .catch(() => setHasError(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -49,8 +53,7 @@ export default function BlogPage() {
         if (active) setBlogList(data);
       })
       .catch(() => {
-        if (active)
-          setErrorMsg("Gagal memuat artikel & panduan. Silakan muat ulang.");
+        if (active) setHasError(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -61,30 +64,32 @@ export default function BlogPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    if (kategori === "Semua") return blogList;
-    return blogList.filter((b) => b.kategori === kategori);
-  }, [kategori, blogList]);
+    const list =
+      kategori === "Semua"
+        ? blogList
+        : blogList.filter((b) => b.kategori === kategori);
+    return list.map((b) => localizeBlog(b, lang));
+  }, [kategori, blogList, lang]);
 
   return (
-    <div className="flex min-h-full flex-col bg-white text-[#0F2347]">
+    <div className="flex min-h-full flex-col bg-canvas text-ink">
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        <section className="border-b border-[#DCE6F5] bg-[#F4F8FC] py-10">
+        <section className="border-b border-line bg-soft py-10">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#EBF5FF] px-3 py-1 text-xs font-bold text-[#0033A0]">
+            <div className="inline-flex items-center gap-2 rounded-full bg-sky px-3 py-1 text-xs font-bold text-brand">
               <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Artikel &amp; Tips Wisata</span>
+              <span>{t.badge}</span>
             </div>
             <h1
-              className="mt-3 text-3xl font-bold tracking-tight text-[#0F2347] sm:text-4xl"
+              className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl"
               style={{ fontFamily: "var(--font-display)" }}
             >
-              Panduan &amp; Cerita Wisata Jelajahin
+              {t.title}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-[#475569] sm:text-base">
-              Tips mengatur jadwal antrean virtual, informasi batas tinggi
-              wahana anak, hingga rekomendasi penginapan dan kuliner keluarga.
+            <p className="mt-2 max-w-2xl text-sm text-ink-muted sm:text-base">
+              {t.sub}
             </p>
           </div>
         </section>
@@ -94,7 +99,7 @@ export default function BlogPage() {
             <div
               className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1"
               role="group"
-              aria-label="Filter kategori artikel"
+              aria-label={t.filterAria}
             >
               {KATEGORI_TABS.map((opt) => {
                 const active = kategori === opt;
@@ -106,31 +111,31 @@ export default function BlogPage() {
                     aria-pressed={active}
                     className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border-2 px-4 py-2 text-xs font-bold transition-colors ${
                       active
-                        ? "border-[#0033A0] bg-[#0033A0] text-white"
-                        : "border-[#DCE6F5] bg-white text-[#475569] hover:border-[#0033A0] hover:text-[#0033A0]"
+                        ? "border-brand-solid bg-brand-solid text-white"
+                        : "border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
                     }`}
                   >
                     {active ? (
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     ) : null}
-                    <span>{opt}</span>
+                    <span>{formatCategoryName(opt, lang)}</span>
                   </button>
                 );
               })}
             </div>
 
-            {errorMsg ? (
+            {hasError ? (
               <div
                 role="alert"
-                className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FCA5A5] bg-[#FEE2E2] p-4 text-sm font-semibold text-[#7F1D1D]"
+                className="badge-red mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm font-semibold"
               >
-                <span>{errorMsg}</span>
+                <span>{t.loadErr}</span>
                 <button
                   type="button"
                   onClick={loadBlog}
-                  className="rounded-full bg-[#0033A0] px-4 py-1.5 text-xs font-bold text-white"
+                  className="rounded-full bg-brand-solid px-4 py-1.5 text-xs font-bold text-white"
                 >
-                  Muat Ulang
+                  {t.reloadBtn}
                 </button>
               </div>
             ) : null}
@@ -140,7 +145,7 @@ export default function BlogPage() {
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
-                    className="h-80 animate-pulse rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC]"
+                    className="h-80 animate-pulse rounded-2xl border border-line bg-soft"
                   />
                 ))}
               </div>
@@ -149,20 +154,20 @@ export default function BlogPage() {
                 {filtered.map((post) => (
                   <article
                     key={post.id}
-                    className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE6F5] bg-white shadow-[0_6px_22px_rgba(0,51,160,0.06)]"
+                    className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                   >
-                    <div className="aspect-video w-full border-b border-[#DCE6F5]">
+                    <div className="aspect-video w-full border-b border-line">
                       <PhotoSlot
                         src={post.gambar_url}
                         alt={post.judul}
-                        label="Foto Sampul Artikel"
+                        label={copy.home.photoArticle}
                       />
                     </div>
                     <div className="flex flex-1 flex-col justify-between p-6">
                       <div>
-                        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#475569]">
-                          <span className="rounded-full bg-[#EBF5FF] px-3 py-1 font-bold text-[#0033A0]">
-                            {post.kategori}
+                        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-ink-muted">
+                          <span className="rounded-full bg-sky px-3 py-1 font-bold text-brand">
+                            {formatCategoryName(post.kategori, lang)}
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -170,39 +175,39 @@ export default function BlogPage() {
                           </span>
                         </div>
                         <h2
-                          className="mt-3 text-lg font-bold leading-snug text-[#0F2347]"
+                          className="mt-3 text-lg font-bold leading-snug text-ink"
                           style={{ fontFamily: "var(--font-display)" }}
                         >
                           {post.judul}
                         </h2>
-                        <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                        <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                           {post.ringkasan}
                         </p>
                       </div>
 
-                      <footer className="mt-5 flex items-center justify-between border-t border-[#E6EEF8] pt-4">
-                        <span className="text-xs font-medium text-[#475569]">
+                      <footer className="mt-5 flex items-center justify-between border-t border-line-soft pt-4">
+                        <span className="text-xs font-medium text-ink-muted">
                           {post.tanggal}
                         </span>
                         <button
                           type="button"
                           onClick={() =>
                             setSelectedModal({
-                              badge: post.kategori,
+                              badge: formatCategoryName(post.kategori, lang),
                               title: post.judul,
                               meta: `${post.tanggal} · ${post.waktu_baca}`,
                               description: post.ringkasan,
                               paragraphs: post.isi,
-                              ctaLabel: "Mulai Rencanakan Kunjungan",
+                              ctaLabel: t.ctaModal,
                               ctaHref: "/pesan",
                               imageUrl: post.gambar_url,
-                              photoLabel: "Foto Artikel",
+                              photoLabel: copy.home.photoArticle,
                             })
                           }
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#0033A0] bg-white px-4 py-1.5 text-xs font-bold text-[#0033A0] hover:bg-[#0033A0] hover:text-white"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-line-brand bg-card px-4 py-1.5 text-xs font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                         >
                           <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Baca Artikel</span>
+                          <span>{t.readBtn}</span>
                         </button>
                       </footer>
                     </div>

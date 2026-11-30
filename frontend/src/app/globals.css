@@ -1,22 +1,132 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light dark;
+
   --bg-canvas: #ffffff;
   --bg-soft: #f4f8fc;
   --bg-sky: #ebf5ff;
+  --bg-card: #ffffff;
+  --bg-nav: rgba(255, 255, 255, 0.95);
+  --bg-input: #ffffff;
+  --bg-disabled: #e2eaf4;
+  --bg-pill-track: #eaf0f8;
+  --bg-pill-active: #ffffff;
+  --bg-amber-soft: #fff6d6;
+  --ink-primary: #0f2347;
+  --ink-muted: #475569;
+  --ink-brand: #0033a0;
+  --ink-pill-active: #0033a0;
+  --ink-amber-soft: #8f6400;
+  --brand-solid: #0033a0;
+  --brand-solid-hover: #002678;
   --jelajahin-blue: #0033a0;
   --jelajahin-blue-hover: #002678;
   --jelajahin-amber: #ffb800;
   --jelajahin-amber-hover: #f2aa00;
-  --ink-primary: #0f2347;
-  --ink-muted: #475569;
   --border-light: #dce6f5;
+  --border-soft: #e6eef8;
+  --border-input: #7d93b2;
+  --border-sky: #cbe2ff;
+  --border-brand: #0033a0;
+  --border-pill: #8ca2c2;
+  --ticket-dash: #c7d7ec;
+  --card-shadow: 0 4px 16px rgba(0, 51, 160, 0.05);
+
+  --badge-green-bg: #dcfce7;
+  --badge-green-border: #86efac;
+  --badge-green-ink: #14532d;
+  --badge-red-bg: #fee2e2;
+  --badge-red-border: #fca5a5;
+  --badge-red-ink: #7f1d1d;
+  --badge-amber-bg: #fef3c7;
+  --badge-amber-border: #fcd34d;
+  --badge-amber-ink: #78350f;
+  --badge-slate-bg: #f1f5f9;
+  --badge-slate-border: #cbd5e1;
+  --badge-slate-ink: #334155;
+  --photo-well-from: #edf4fd;
+  --photo-well-to: #dce9fa;
+  --photo-well-ink: #4b6891;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+@supports (color: light-dark(#000000, #ffffff)) {
+  :root {
+    --bg-canvas: light-dark(#ffffff, #0b1220);
+    --bg-soft: light-dark(#f4f8fc, #111a2e);
+    --bg-sky: light-dark(#ebf5ff, #1a2c4f);
+    --bg-card: light-dark(#ffffff, #152038);
+    --bg-nav: light-dark(rgba(255, 255, 255, 0.95), rgba(11, 18, 32, 0.94));
+    --bg-input: light-dark(#ffffff, #0e172a);
+    --bg-disabled: light-dark(#e2eaf4, #1e293b);
+    --bg-pill-track: light-dark(#eaf0f8, #141923);
+    --bg-pill-active: light-dark(#ffffff, #ffffff);
+    --bg-amber-soft: light-dark(#fff6d6, #3b2a06);
+    --ink-primary: light-dark(#0f2347, #f1f5f9);
+    --ink-muted: light-dark(#475569, #b8c7dc);
+    --ink-brand: light-dark(#0033a0, #7cb5ff);
+    --ink-pill-active: light-dark(#0033a0, #0f172a);
+    --ink-amber-soft: light-dark(#8f6400, #fde68a);
+    --brand-solid: light-dark(#0033a0, #1d54cc);
+    --brand-solid-hover: light-dark(#002678, #2b65e3);
+    --border-light: light-dark(#dce6f5, #273756);
+    --border-soft: light-dark(#e6eef8, #22304d);
+    --border-input: light-dark(#7d93b2, #617ca8);
+    --border-sky: light-dark(#cbe2ff, #324d80);
+    --border-brand: light-dark(#0033a0, #6ca6ff);
+    --border-pill: light-dark(#8ca2c2, #475569);
+    --ticket-dash: light-dark(#c7d7ec, #334a73);
+    --card-shadow: light-dark(
+      0 4px 16px rgba(0, 51, 160, 0.05),
+      0 8px 24px rgba(2, 6, 23, 0.45)
+    );
+
+    --badge-green-bg: light-dark(#dcfce7, #063726);
+    --badge-green-border: light-dark(#86efac, #16a34a);
+    --badge-green-ink: light-dark(#14532d, #86efac);
+    --badge-red-bg: light-dark(#fee2e2, #451010);
+    --badge-red-border: light-dark(#fca5a5, #dc2626);
+    --badge-red-ink: light-dark(#7f1d1d, #fecaca);
+    --badge-amber-bg: light-dark(#fef3c7, #422506);
+    --badge-amber-border: light-dark(#fcd34d, #d97706);
+    --badge-amber-ink: light-dark(#78350f, #fde68a);
+    --badge-slate-bg: light-dark(#f1f5f9, #1e293b);
+    --badge-slate-border: light-dark(#cbd5e1, #475569);
+    --badge-slate-ink: light-dark(#334155, #e2e8f0);
+    --photo-well-from: light-dark(#edf4fd, #16223a);
+    --photo-well-to: light-dark(#dce9fa, #1f3154);
+    --photo-well-ink: light-dark(#4b6891, #9cb4d8);
+  }
 }
 
 @theme inline {
   --color-background: var(--bg-canvas);
   --color-foreground: var(--ink-primary);
-  --color-jelajahin-blue: var(--jelajahin-blue);
+  --color-canvas: var(--bg-canvas);
+  --color-soft: var(--bg-soft);
+  --color-sky: var(--bg-sky);
+  --color-card: var(--bg-card);
+  --color-surface-input: var(--bg-input);
+  --color-surface-disabled: var(--bg-disabled);
+  --color-ink: var(--ink-primary);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--ink-brand);
+  --color-brand-solid: var(--brand-solid);
+  --color-brand-solid-hover: var(--brand-solid-hover);
+  --color-line: var(--border-light);
+  --color-line-soft: var(--border-soft);
+  --color-line-input: var(--border-input);
+  --color-line-sky: var(--border-sky);
+  --color-line-brand: var(--border-brand);
+  --color-jelajahin-blue: var(--brand-solid);
   --color-jelajahin-amber: var(--jelajahin-amber);
   --font-display: var(--font-poppins), system-ui, sans-serif;
   --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
@@ -24,7 +134,6 @@
 
 html {
   scroll-behavior: smooth;
-  color-scheme: light;
 }
 
 body {
@@ -34,7 +143,115 @@ body {
   overflow-x: clip;
 }
 
-/* Accessible pointer affordances (R-39) */
+.bg-nav {
+  background-color: var(--bg-nav);
+}
+
+.shadow-card {
+  box-shadow: var(--card-shadow);
+}
+
+/* Header Language & Theme Preference Controls */
+.pref-lang-track {
+  background-color: var(--bg-pill-track);
+  border-color: var(--border-pill);
+}
+
+.pref-lang-active {
+  background-color: var(--bg-pill-active);
+  color: var(--ink-pill-active);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+}
+
+.pref-lang-inactive {
+  color: var(--ink-muted);
+}
+
+.pref-lang-inactive:hover {
+  color: var(--ink-primary);
+}
+
+.theme-toggle-btn {
+  background-color: var(--bg-pill-track);
+  border-color: var(--border-pill);
+  color: var(--ink-primary);
+}
+
+.theme-toggle-btn:hover {
+  background-color: var(--bg-sky);
+  border-color: var(--border-brand);
+}
+
+.theme-toggle-btn .theme-when-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"]))
+    .theme-toggle-btn
+    .theme-when-light {
+    display: none;
+  }
+
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"]))
+    .theme-toggle-btn
+    .theme-when-dark {
+    display: inline-flex;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"])
+  .theme-toggle-btn
+  .theme-when-light {
+  display: none;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"])
+  .theme-toggle-btn
+  .theme-when-dark {
+  display: inline-flex;
+}
+
+/* Semantic Status Badges & Surfaces */
+.badge-green {
+  border-color: var(--badge-green-border);
+  background-color: var(--badge-green-bg);
+  color: var(--badge-green-ink);
+}
+
+.badge-red {
+  border-color: var(--badge-red-border);
+  background-color: var(--badge-red-bg);
+  color: var(--badge-red-ink);
+}
+
+.badge-amber {
+  border-color: var(--badge-amber-border);
+  background-color: var(--badge-amber-bg);
+  color: var(--badge-amber-ink);
+}
+
+.badge-slate {
+  border-color: var(--badge-slate-border);
+  background-color: var(--badge-slate-bg);
+  color: var(--badge-slate-ink);
+}
+
+.badge-amber-soft {
+  background-color: var(--bg-amber-soft);
+  color: var(--ink-amber-soft);
+}
+
+.photo-well {
+  background-image: linear-gradient(
+    to bottom right,
+    var(--photo-well-from),
+    var(--photo-well-to)
+  );
+  color: var(--photo-well-ink);
+}
+
+/* Accessible pointer affordances */
 @layer base {
   a[href],
   button:not(:disabled),
@@ -56,7 +273,7 @@ body {
   }
 
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 3px solid var(--jelajahin-blue);
+    outline: 3px solid var(--ink-brand);
     outline-offset: 2px;
   }
 }
@@ -80,7 +297,7 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgba(15, 35, 71, 0.58);
+  background: rgba(10, 18, 36, 0.65);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -88,7 +305,7 @@ dialog::backdrop {
 /* Identity motif: perforated light coastal ticket divider */
 .ticket-divider {
   position: relative;
-  border-top: 2px dashed #c7d7ec;
+  border-top: 2px dashed var(--ticket-dash);
 }
 
 .visually-hidden:where(:not(:focus-within, :active)) {

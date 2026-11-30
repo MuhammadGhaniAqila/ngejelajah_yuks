@@ -1,27 +1,44 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { RefreshCw, Ticket } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { api, ApiError, formatRupiah, useAuthToken } from "@/lib/api";
+import {
+  formatStatusLabel,
+  getCopy,
+  localizePaket,
+  localizeWahana,
+} from "@/lib/i18n";
+import { useLang } from "@/lib/preferences";
 import type { AntreanVirtual, ReservasiTiket } from "@/lib/types";
 
 export default function TiketSayaPage() {
   const token = useAuthToken();
   const hasToken = Boolean(token);
+  const lang = useLang();
+  const t = useMemo(() => getCopy(lang).tiketPage, [lang]);
+
   const [tiketList, setTiketList] = useState<ReservasiTiket[]>([]);
   const [antreanList, setAntreanList] = useState<AntreanVirtual[]>([]);
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    api?: string;
+    fallbackKey?: "sessionExpiredErr" | "loadErr" | "cancelErr";
+  } | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+
+  const errorMsg =
+    errorState?.api ??
+    (errorState?.fallbackKey ? t[errorState.fallbackKey] : null);
 
   const handleRefresh = useCallback(() => {
     if (!token) return;
     setLoading(true);
-    setErrorMsg(null);
+    setErrorState(null);
     Promise.all([api.getReservasiSaya(), api.getAntreanSaya()])
       .then(([tiketRes, antreanRes]) => {
         setTiketList(tiketRes);
@@ -29,9 +46,9 @@ export default function TiketSayaPage() {
       })
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) {
-          setErrorMsg("Sesi masuk berakhir. Silakan login kembali.");
+          setErrorState({ fallbackKey: "sessionExpiredErr" });
         } else {
-          setErrorMsg("Gagal memuat data tiket dan antrean.");
+          setErrorState({ fallbackKey: "loadErr" });
         }
       })
       .finally(() => setLoading(false));
@@ -49,9 +66,9 @@ export default function TiketSayaPage() {
       .catch((err) => {
         if (!active) return;
         if (err instanceof ApiError && err.status === 401) {
-          setErrorMsg("Sesi masuk berakhir. Silakan login kembali.");
+          setErrorState({ fallbackKey: "sessionExpiredErr" });
         } else {
-          setErrorMsg("Gagal memuat data tiket dan antrean.");
+          setErrorState({ fallbackKey: "loadErr" });
         }
       });
     return () => {
@@ -61,15 +78,15 @@ export default function TiketSayaPage() {
 
   async function handleBatalkanAntrean(id: number) {
     setBusyId(id);
-    setErrorMsg(null);
+    setErrorState(null);
     try {
       await api.batalkanAntrean(id);
       handleRefresh();
     } catch (err) {
       if (err instanceof ApiError) {
-        setErrorMsg(err.message);
+        setErrorState({ api: err.message });
       } else {
-        setErrorMsg("Gagal membatalkan antrean.");
+        setErrorState({ fallbackKey: "cancelErr" });
       }
     } finally {
       setBusyId(null);
@@ -77,32 +94,29 @@ export default function TiketSayaPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col bg-white text-[#0F2347]">
+    <div className="flex min-h-full flex-col bg-canvas text-ink">
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        <section className="border-b border-[#DCE6F5] bg-[#F4F8FC] py-9">
+        <section className="border-b border-line bg-soft py-9">
           <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:flex-row sm:items-end sm:justify-between sm:px-6">
             <div>
               <h1
-                className="text-3xl font-bold tracking-tight text-[#0033A0] sm:text-4xl"
+                className="text-3xl font-bold tracking-tight text-brand sm:text-4xl"
                 style={{ fontFamily: "var(--font-display)" }}
               >
-                E-Ticket QR &amp; Antrean Virtual Saya
+                {t.title}
               </h1>
-              <p className="mt-2 text-sm text-[#475569]">
-                Tunjukkan QR Code di pintu masuk untuk validasi petugas, lalu
-                pantau panggilan kloter wahana di sini.
-              </p>
+              <p className="mt-2 text-sm text-ink-muted">{t.sub}</p>
             </div>
             {hasToken ? (
               <button
                 type="button"
                 onClick={handleRefresh}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full bg-[#0033A0] px-5 py-2 text-sm font-bold text-white hover:bg-[#002678]"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full bg-brand-solid px-5 py-2 text-sm font-bold text-white hover:bg-brand-solid-hover"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                <span>Segarkan Status</span>
+                <span>{t.refreshBtn}</span>
               </button>
             ) : null}
           </div>
@@ -110,33 +124,30 @@ export default function TiketSayaPage() {
 
         <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           {!hasToken ? (
-            <div className="mx-auto max-w-lg rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC] p-8 text-center">
+            <div className="mx-auto max-w-lg rounded-2xl border border-line bg-soft p-8 text-center">
               <Ticket
-                className="mx-auto h-8 w-8 text-[#0033A0]"
+                className="mx-auto h-8 w-8 text-brand"
                 aria-hidden="true"
               />
               <h2
-                className="mt-3 text-2xl font-bold text-[#0F2347]"
+                className="mt-3 text-2xl font-bold text-ink"
                 style={{ fontFamily: "var(--font-display)" }}
               >
-                Masuk untuk melihat tiket dan antreanmu
+                {t.needLoginTitle}
               </h2>
-              <p className="mt-2 text-sm text-[#475569]">
-                E-Ticket yang dibeli maupun antrean virtual wahana akan tampil
-                otomatis di halaman ini.
-              </p>
+              <p className="mt-2 text-sm text-ink-muted">{t.needLoginSub}</p>
               <div className="mt-5 flex justify-center gap-3">
                 <Link
                   href="/masuk"
-                  className="inline-flex min-h-[44px] items-center rounded-full bg-[#0033A0] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#002678]"
+                  className="inline-flex min-h-[44px] items-center rounded-full bg-brand-solid px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-solid-hover"
                 >
-                  Masuk Akun
+                  {t.loginBtn}
                 </Link>
                 <Link
                   href="/pesan"
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-[#0033A0] bg-white px-5 py-2.5 text-sm font-bold text-[#0033A0]"
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-line-brand bg-card px-5 py-2.5 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                 >
-                  Lihat Paket Tiket
+                  {t.seePackagesBtn}
                 </Link>
               </div>
             </div>
@@ -145,7 +156,7 @@ export default function TiketSayaPage() {
               {errorMsg ? (
                 <div
                   role="alert"
-                  className="rounded-xl border border-[#FCA5A5] bg-[#FEE2E2] p-4 text-sm font-semibold text-[#7F1D1D]"
+                  className="badge-red rounded-xl border p-4 text-sm font-semibold"
                 >
                   {errorMsg}
                 </div>
@@ -153,10 +164,10 @@ export default function TiketSayaPage() {
 
               <div>
                 <h2
-                  className="text-2xl font-bold text-[#0F2347]"
+                  className="text-2xl font-bold text-ink"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
-                  Daftar E-Ticket Kawasan
+                  {t.ticketsHeading}
                 </h2>
 
                 {loading ? (
@@ -164,18 +175,18 @@ export default function TiketSayaPage() {
                     {[0, 1].map((i) => (
                       <div
                         key={i}
-                        className="h-64 animate-pulse rounded-2xl bg-[#F4F8FC]"
+                        className="h-64 animate-pulse rounded-2xl bg-soft"
                       />
                     ))}
                   </div>
                 ) : tiketList.length === 0 ? (
-                  <div className="mt-4 rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC] p-6 text-sm text-[#475569]">
-                    Kamu belum memiliki tiket kunjungan.{" "}
+                  <div className="mt-4 rounded-2xl border border-line bg-soft p-6 text-sm text-ink-muted">
+                    {t.emptyTicketsBefore}{" "}
                     <Link
                       href="/pesan"
-                      className="font-bold text-[#0033A0] underline"
+                      className="font-bold text-brand underline"
                     >
-                      Pesan tiket sekarang
+                      {t.emptyTicketsLink}
                     </Link>
                     .
                   </div>
@@ -184,59 +195,58 @@ export default function TiketSayaPage() {
                     {tiketList.map((tiket) => {
                       const active =
                         tiket.status_kunjungan === "Aktif di Kawasan";
+                      const localizedPkg = tiket.paket
+                        ? localizePaket(tiket.paket, lang)
+                        : null;
                       return (
                         <article
                           key={tiket.id}
-                          className="overflow-hidden rounded-2xl border border-[#DCE6F5] bg-white text-[#0F2347] shadow-[0_6px_22px_rgba(0,51,160,0.06)]"
+                          className="shadow-card overflow-hidden rounded-2xl border border-line bg-card text-ink"
                         >
                           <div className="p-5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-xs font-bold tracking-wider text-[#0033A0]">
+                              <span className="text-xs font-bold tracking-wider text-brand">
                                 {tiket.kode_booking}
                               </span>
                               <span
                                 className={`rounded-full border px-3 py-1 text-xs font-bold ${
-                                  active
-                                    ? "border-[#86EFAC] bg-[#DCFCE7] text-[#14532D]"
-                                    : "border-[#FCD34D] bg-[#FEF3C7] text-[#78350F]"
+                                  active ? "badge-green" : "badge-amber"
                                 }`}
                               >
-                                {tiket.status_kunjungan}
+                                {formatStatusLabel(tiket.status_kunjungan, lang)}
                               </span>
                             </div>
                             <h3
-                              className="mt-2 text-2xl font-bold text-[#0F2347]"
+                              className="mt-2 text-2xl font-bold text-ink"
                               style={{ fontFamily: "var(--font-display)" }}
                             >
-                              {tiket.paket?.nama_paket || "Tiket Kawasan"}
+                              {localizedPkg?.nama_paket || "Tiket Kawasan"}
                             </h3>
-                            <p className="mt-1 text-xs text-[#475569]">
-                              Kunjungan: {tiket.tanggal_kunjungan} ·{" "}
-                              {tiket.jumlah_tiket} orang ·{" "}
+                            <p className="mt-1 text-xs text-ink-muted">
+                              {t.visitMeta} {tiket.tanggal_kunjungan} ·{" "}
+                              {tiket.jumlah_tiket} {t.peopleUnit} ·{" "}
                               {formatRupiah(tiket.total_harga)}
                             </p>
                           </div>
 
-                          <div className="ticket-divider flex flex-col items-center gap-4 bg-[#F4F8FC] p-5 sm:flex-row">
-                            <div className="shrink-0 rounded-xl border border-[#DCE6F5] bg-white p-2.5">
+                          <div className="ticket-divider flex flex-col items-center gap-4 bg-soft p-5 sm:flex-row">
+                            <div className="shrink-0 rounded-xl border border-line bg-white p-2.5">
                               <QRCodeSVG
                                 value={tiket.qr_token}
                                 size={116}
                                 level="M"
-                                title={`QR Tiket ${tiket.kode_booking}`}
+                                title={`QR ${tiket.kode_booking}`}
                               />
                             </div>
                             <div className="text-center sm:text-left">
-                              <p className="text-xs font-semibold text-[#475569]">
-                                Token Validasi Petugas Gerbang
+                              <p className="text-xs font-semibold text-ink-muted">
+                                {t.gateToken}
                               </p>
-                              <p className="mt-1 break-all text-sm font-bold tabular-nums text-[#0033A0]">
+                              <p className="mt-1 break-all text-sm font-bold tabular-nums text-brand">
                                 {tiket.qr_token}
                               </p>
-                              <p className="mt-2 text-xs leading-relaxed text-[#475569]">
-                                {active
-                                  ? "Tiket sudah aktif! Kamu bisa langsung mengambil antrean virtual wahana."
-                                  : "Tunjukkan QR ini ke petugas di pintu gerbang kawasan untuk aktivasi."}
+                              <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+                                {active ? t.activeHint : t.inactiveHint}
                               </p>
                             </div>
                           </div>
@@ -250,89 +260,97 @@ export default function TiketSayaPage() {
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2
-                    className="text-2xl font-bold text-[#0F2347]"
+                    className="text-2xl font-bold text-ink"
                     style={{ fontFamily: "var(--font-display)" }}
                   >
-                    Antrean Virtual &amp; Riwayat
+                    {t.queuesHeading}
                   </h2>
                   <Link
                     href="/wahana"
-                    className="inline-flex min-h-[44px] items-center rounded-full border border-[#0033A0] bg-white px-5 py-2 text-sm font-bold text-[#0033A0] hover:bg-[#0033A0] hover:text-white"
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                   >
-                    Cari Wahana Lain
+                    {t.findMoreRides}
                   </Link>
                 </div>
 
                 {loading ? (
-                  <div className="mt-4 h-40 animate-pulse rounded-2xl bg-[#F4F8FC]" />
+                  <div className="mt-4 h-40 animate-pulse rounded-2xl bg-soft" />
                 ) : antreanList.length === 0 ? (
-                  <div className="mt-4 rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC] p-6 text-sm text-[#475569]">
-                    Belum ada antrean virtual yang diambil. Buka halaman{" "}
+                  <div className="mt-4 rounded-2xl border border-line bg-soft p-6 text-sm text-ink-muted">
+                    {t.emptyQueuesBefore}{" "}
                     <Link
                       href="/wahana"
-                      className="font-bold text-[#0033A0] underline"
+                      className="font-bold text-brand underline"
                     >
-                      Wahana
+                      {t.emptyQueuesLink}
                     </Link>{" "}
-                    untuk mengambil slot kloter.
+                    {t.emptyQueuesAfter}
                   </div>
                 ) : (
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
                     {antreanList.map((antrean) => {
                       const isCalled = antrean.status_antrean === "Dipanggil";
                       const isWaiting = antrean.status_antrean === "Menunggu";
+                      const rideInfo = antrean.wahana
+                        ? localizeWahana(antrean.wahana, lang)
+                        : null;
+
                       return (
                         <article
                           key={antrean.id}
-                          className={`rounded-2xl border p-5 shadow-[0_4px_14px_rgba(0,51,160,0.04)] ${
+                          className={`shadow-card rounded-2xl border p-5 ${
                             isCalled
-                              ? "border-[#0033A0] bg-[#EBF5FF]"
-                              : "border-[#DCE6F5] bg-white"
+                              ? "border-line-brand bg-sky"
+                              : "border-line bg-card"
                           }`}
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div>
-                              <span className="text-2xl font-bold tabular-nums text-[#0033A0]">
+                              <span className="text-2xl font-bold tabular-nums text-brand">
                                 {antrean.nomor_antrean}
                               </span>
-                              <h3 className="mt-1 text-lg font-bold text-[#0F2347]">
-                                {antrean.wahana?.nama_wahana || "Wahana Jelajahin"}
+                              <h3 className="mt-1 text-lg font-bold text-ink">
+                                {rideInfo?.nama_wahana || "Wahana Jelajahin"}
                               </h3>
-                              <p className="mt-1 text-xs text-[#475569]">
-                                Kloter {antrean.nomor_kloter} · Estimasi tunggu{" "}
-                                {antrean.estimasi_tunggu_menit} menit
+                              <p className="mt-1 text-xs text-ink-muted">
+                                {t.batchPrefix} {antrean.nomor_kloter} ·{" "}
+                                {t.estWaitPrefix}{" "}
+                                {antrean.estimasi_tunggu_menit} {t.minUnit}
                               </p>
                             </div>
                             <span
                               className={`rounded-full border px-3 py-1 text-xs font-bold ${
                                 isCalled
-                                  ? "border-[#0033A0] bg-[#0033A0] text-white"
+                                  ? "border-brand-solid bg-brand-solid text-white"
                                   : isWaiting
-                                    ? "border-[#FCD34D] bg-[#FEF3C7] text-[#78350F]"
+                                    ? "badge-amber"
                                     : antrean.status_antrean === "Selesai"
-                                      ? "border-[#86EFAC] bg-[#DCFCE7] text-[#14532D]"
-                                      : "border-[#CBD5E1] bg-[#F1F5F9] text-[#334155]"
+                                      ? "badge-green"
+                                      : "badge-slate"
                               }`}
                             >
                               {isCalled
-                                ? "Dipanggil! Menuju Pintu"
-                                : antrean.status_antrean}
+                                ? t.calledBadge
+                                : formatStatusLabel(
+                                    antrean.status_antrean,
+                                    lang
+                                  )}
                             </span>
                           </div>
 
                           {isWaiting ? (
-                            <div className="mt-4 border-t border-[#E6EEF8] pt-3">
+                            <div className="mt-4 border-t border-line-soft pt-3">
                               <button
                                 type="button"
                                 disabled={busyId === antrean.id}
                                 onClick={() =>
                                   handleBatalkanAntrean(antrean.id)
                                 }
-                                className="inline-flex min-h-[44px] items-center rounded-full border border-[#FCA5A5] bg-[#FEE2E2] px-4 py-2 text-xs font-bold text-[#7F1D1D] hover:bg-[#FECACA]"
+                                className="badge-red inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 text-xs font-bold hover:opacity-85"
                               >
                                 {busyId === antrean.id
-                                  ? "Membatalkan..."
-                                  : "Batalkan Antrean"}
+                                  ? t.cancelling
+                                  : t.cancelBtn}
                               </button>
                             </div>
                           ) : null}

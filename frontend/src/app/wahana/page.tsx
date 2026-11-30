@@ -9,17 +9,17 @@ import { PhotoSlot } from "@/components/PhotoSlot";
 import { RideDetailDialog } from "@/components/RideDetailDialog";
 import { CrowdBadge, LampuBadge } from "@/components/StatusBadges";
 import { api } from "@/lib/api";
+import {
+  formatCrowdName,
+  formatZoneName,
+  getCopy,
+  localizeWahana,
+} from "@/lib/i18n";
+import { useLang } from "@/lib/preferences";
 import type { Wahana } from "@/lib/types";
 
 const ZONA_OPTIONS = ["Semua", "Ekstrem", "Keluarga", "Air"] as const;
 const CROWD_OPTIONS = ["Semua", "Sepi", "Sedang", "Padat"] as const;
-const HEIGHT_PRESETS = [
-  { label: "Semua Tinggi", value: "" },
-  { label: "Anak 100 cm", value: "100" },
-  { label: "Anak 115 cm", value: "115" },
-  { label: "Remaja 125 cm", value: "125" },
-  { label: "Dewasa 140 cm+", value: "140" },
-];
 
 type ZonaOption = (typeof ZONA_OPTIONS)[number];
 
@@ -30,6 +30,9 @@ function WahanaInner({
   initialQuery: string;
   initialZona: ZonaOption;
 }) {
+  const lang = useLang();
+  const t = useMemo(() => getCopy(lang).wahanaPage, [lang]);
+
   const [wahanaList, setWahanaList] = useState<Wahana[]>([]);
   const [query, setQuery] = useState(initialQuery);
   const [zona, setZona] = useState<ZonaOption>(initialZona);
@@ -37,17 +40,15 @@ function WahanaInner({
   const [tinggiInput, setTinggiInput] = useState("");
   const [selectedWahana, setSelectedWahana] = useState<Wahana | null>(null);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hasError, setHasError] = useState(false);
 
   function handleRefresh() {
     setLoading(true);
-    setErrorMsg(null);
+    setHasError(false);
     api
       .getWahana()
       .then((data) => setWahanaList(data))
-      .catch(() =>
-        setErrorMsg("Gagal memuat daftar wahana. Silakan muat ulang halaman.")
-      )
+      .catch(() => setHasError(true))
       .finally(() => setLoading(false));
   }
 
@@ -59,9 +60,7 @@ function WahanaInner({
         if (active) setWahanaList(data);
       })
       .catch(() => {
-        if (active) {
-          setErrorMsg("Gagal memuat daftar wahana. Silakan muat ulang halaman.");
-        }
+        if (active) setHasError(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -78,31 +77,31 @@ function WahanaInner({
 
   const filteredList = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return wahanaList.filter((item) => {
-      if (zona !== "Semua" && item.zona !== zona) return false;
-      if (crowd !== "Semua" && item.crowd_meter !== crowd) return false;
-      if (q && !item.nama_wahana.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [wahanaList, zona, crowd, query]);
+    return wahanaList
+      .filter((item) => {
+        if (zona !== "Semua" && item.zona !== zona) return false;
+        if (crowd !== "Semua" && item.crowd_meter !== crowd) return false;
+        if (q && !item.nama_wahana.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .map((item) => localizeWahana(item, lang));
+  }, [wahanaList, zona, crowd, query, lang]);
 
   return (
-    <div className="flex min-h-full flex-col bg-white text-[#0F2347]">
+    <div className="flex min-h-full flex-col bg-canvas text-ink">
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        <section className="border-b border-[#DCE6F5] bg-[#F4F8FC] py-9">
+        <section className="border-b border-line bg-soft py-9">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <h1
-              className="text-3xl font-bold tracking-tight text-[#0033A0] sm:text-4xl"
+              className="text-3xl font-bold tracking-tight text-brand sm:text-4xl"
               style={{ fontFamily: "var(--font-display)" }}
             >
-              Katalog Wahana &amp; Filter Tinggi Badan
+              {t.title}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#475569] sm:text-base">
-              Saring wahana berdasarkan zona, kepadatan antrean saat ini,
-              atau masukkan tinggi badan pengunjung untuk memastikan wahana
-              aman dinaiki.
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base">
+              {t.sub}
             </p>
           </div>
         </section>
@@ -111,19 +110,19 @@ function WahanaInner({
           <search>
             <form
               onSubmit={(e) => e.preventDefault()}
-              className="rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC] p-4 sm:p-5"
+              className="rounded-2xl border border-line bg-soft p-4 sm:p-5"
             >
               <div className="grid gap-4 md:grid-cols-12">
                 <div className="md:col-span-5">
                   <label
                     htmlFor="cari-wahana"
-                    className="block text-xs font-bold text-[#0F2347]"
+                    className="block text-xs font-bold text-ink"
                   >
-                    Cari Nama Wahana
+                    {t.searchLabel}
                   </label>
                   <div className="relative mt-1.5">
                     <Search
-                      className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#475569]"
+                      className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
                       aria-hidden="true"
                     />
                     <input
@@ -131,8 +130,8 @@ function WahanaInner({
                       type="search"
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Contoh: Lintas Langit, Bianglala..."
-                      className="min-h-[44px] w-full rounded-xl border border-[#B9C8DC] bg-white py-2 pr-3 pl-9 text-sm text-[#0F2347] placeholder:text-[#5B6B82]"
+                      placeholder={t.searchPlaceholder}
+                      className="min-h-[44px] w-full rounded-xl border border-line-input bg-surface-input py-2 pr-3 pl-9 text-sm text-ink placeholder:text-ink-muted"
                     />
                   </div>
                 </div>
@@ -140,9 +139,9 @@ function WahanaInner({
                 <div className="md:col-span-4">
                   <label
                     htmlFor="tinggi-pengunjung"
-                    className="block text-xs font-bold text-[#0F2347]"
+                    className="block text-xs font-bold text-ink"
                   >
-                    Tinggi Badan Pengunjung (cm)
+                    {t.heightLabel}
                   </label>
                   <div className="mt-1.5 flex gap-2">
                     <input
@@ -153,16 +152,16 @@ function WahanaInner({
                       onChange={(e) =>
                         setTinggiInput(e.target.value.replace(/\D/g, ""))
                       }
-                      placeholder="Misal: 115"
-                      className="min-h-[44px] w-full rounded-xl border border-[#B9C8DC] bg-white px-3 py-2 text-sm tabular-nums text-[#0F2347] placeholder:text-[#5B6B82]"
+                      placeholder={t.heightPlaceholder}
+                      className="min-h-[44px] w-full rounded-xl border border-line-input bg-surface-input px-3 py-2 text-sm tabular-nums text-ink placeholder:text-ink-muted"
                     />
                     <select
-                      aria-label="Pilih patokan tinggi badan"
+                      aria-label={t.presetAria}
                       value={tinggiInput}
                       onChange={(e) => setTinggiInput(e.target.value)}
-                      className="min-h-[44px] rounded-xl border border-[#B9C8DC] bg-white px-2.5 text-xs font-semibold text-[#0F2347]"
+                      className="min-h-[44px] rounded-xl border border-line-input bg-surface-input px-2.5 text-xs font-semibold text-ink"
                     >
-                      {HEIGHT_PRESETS.map((preset) => (
+                      {t.presets.map((preset) => (
                         <option key={preset.label} value={preset.value}>
                           {preset.label}
                         </option>
@@ -174,9 +173,9 @@ function WahanaInner({
                 <div className="md:col-span-3">
                   <label
                     htmlFor="filter-crowd"
-                    className="block text-xs font-bold text-[#0F2347]"
+                    className="block text-xs font-bold text-ink"
                   >
-                    Tingkat Keramaian
+                    {t.crowdLabel}
                   </label>
                   <select
                     id="filter-crowd"
@@ -184,25 +183,25 @@ function WahanaInner({
                     onChange={(e) =>
                       setCrowd(e.target.value as (typeof CROWD_OPTIONS)[number])
                     }
-                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#B9C8DC] bg-white px-3 py-2 text-sm font-medium text-[#0F2347]"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-line-input bg-surface-input px-3 py-2 text-sm font-medium text-ink"
                   >
                     {CROWD_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
-                        {opt === "Semua" ? "Semua Keramaian" : opt}
+                        {formatCrowdName(opt, lang)}
                       </option>
                     ))}
                   </select>
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#DCE6F5] pt-4">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#475569]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-muted">
                     <SlidersHorizontal
                       className="h-3.5 w-3.5"
                       aria-hidden="true"
                     />
-                    Zona:
+                    {t.zonePrefix}
                   </span>
                   {ZONA_OPTIONS.map((opt) => (
                     <button
@@ -212,11 +211,11 @@ function WahanaInner({
                       aria-pressed={zona === opt}
                       className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                         zona === opt
-                          ? "bg-[#0033A0] text-white"
-                          : "border border-[#DCE6F5] bg-white text-[#475569] hover:border-[#0033A0] hover:text-[#0033A0]"
+                          ? "bg-brand-solid text-white"
+                          : "border border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
                       }`}
                     >
-                      {opt}
+                      {formatZoneName(opt, lang)}
                     </button>
                   ))}
                 </div>
@@ -224,20 +223,20 @@ function WahanaInner({
                 <button
                   type="button"
                   onClick={handleRefresh}
-                  className="inline-flex min-h-[40px] items-center rounded-full border border-[#0033A0] bg-white px-4 py-1.5 text-xs font-bold text-[#0033A0] hover:bg-[#0033A0] hover:text-white"
+                  className="inline-flex min-h-[40px] items-center rounded-full border border-line-brand bg-card px-4 py-1.5 text-xs font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                 >
-                  Segarkan Status Live
+                  {t.refreshBtn}
                 </button>
               </div>
             </form>
           </search>
 
-          {errorMsg ? (
+          {hasError ? (
             <div
               role="alert"
-              className="mt-6 rounded-xl border border-[#FCA5A5] bg-[#FEE2E2] p-4 text-sm font-semibold text-[#7F1D1D]"
+              className="badge-red mt-6 rounded-xl border p-4 text-sm font-semibold"
             >
-              {errorMsg}
+              {t.loadErr}
             </div>
           ) : null}
 
@@ -246,18 +245,14 @@ function WahanaInner({
               {[0, 1, 2, 3, 4, 5].map((i) => (
                 <div
                   key={i}
-                  className="h-72 animate-pulse rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC]"
+                  className="h-72 animate-pulse rounded-2xl border border-line bg-soft"
                 />
               ))}
             </div>
           ) : filteredList.length === 0 ? (
-            <div className="mt-6 rounded-2xl border border-[#DCE6F5] bg-[#F4F8FC] p-8 text-center">
-              <p className="text-base font-bold text-[#0F2347]">
-                Tidak ada wahana yang sesuai dengan filter.
-              </p>
-              <p className="mt-1 text-sm text-[#475569]">
-                Coba ubah kata kunci pencarian atau pilih zona lain.
-              </p>
+            <div className="mt-6 rounded-2xl border border-line bg-soft p-8 text-center">
+              <p className="text-base font-bold text-ink">{t.emptyTitle}</p>
+              <p className="mt-1 text-sm text-ink-muted">{t.emptySub}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -266,9 +261,9 @@ function WahanaInner({
                   setCrowd("Semua");
                   setTinggiInput("");
                 }}
-                className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-[#0033A0] px-5 py-2 text-sm font-bold text-white"
+                className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-brand-solid px-5 py-2 text-sm font-bold text-white"
               >
-                Reset Filter
+                {t.resetBtn}
               </button>
             </div>
           ) : (
@@ -281,32 +276,34 @@ function WahanaInner({
                 return (
                   <article
                     key={item.id}
-                    className={`flex flex-col overflow-hidden rounded-2xl border bg-white shadow-[0_4px_16px_rgba(0,51,160,0.05)] ${
-                      heightBlocked
-                        ? "border-[#FCA5A5]"
-                        : "border-[#DCE6F5]"
+                    className={`shadow-card flex flex-col overflow-hidden rounded-2xl border bg-card ${
+                      heightBlocked ? "border-[#FCA5A5]" : "border-line"
                     }`}
                   >
-                    <div className="aspect-video w-full border-b border-[#DCE6F5]">
+                    <div className="aspect-video w-full border-b border-line">
                       <PhotoSlot
                         src={item.gambar_url}
-                        alt={`Foto wahana ${item.nama_wahana}`}
-                        label={`Foto ${item.nama_wahana}`}
+                        alt={item.nama_wahana}
+                        label={item.nama_wahana}
                       />
                     </div>
                     <div className="flex flex-1 flex-col justify-between p-5">
                       <div>
-                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#0033A0]">
-                          <span>Zona {item.zona}</span>
-                          <span className="inline-flex items-center gap-1 tabular-nums text-[#475569]">
+                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-brand">
+                          <span>
+                            {lang === "en"
+                              ? `${formatZoneName(item.zona, lang)} Zone`
+                              : `Zona ${item.zona}`}
+                          </span>
+                          <span className="inline-flex items-center gap-1 tabular-nums text-ink-muted">
                             <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
                             Min. {item.tinggi_minimal_cm} cm
                           </span>
                         </div>
-                        <h2 className="mt-1.5 text-lg font-bold text-[#0F2347]">
+                        <h2 className="mt-1.5 text-lg font-bold text-ink">
                           {item.nama_wahana}
                         </h2>
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#475569]">
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-muted">
                           {item.deskripsi}
                         </p>
 
@@ -318,25 +315,26 @@ function WahanaInner({
                         {parsedHeight !== null ? (
                           <div
                             className={`mt-3 rounded-lg border px-3 py-2 text-xs font-semibold ${
-                              heightBlocked
-                                ? "border-[#FCA5A5] bg-[#FEE2E2] text-[#7F1D1D]"
-                                : "border-[#86EFAC] bg-[#DCFCE7] text-[#14532D]"
+                              heightBlocked ? "badge-red" : "badge-green"
                             }`}
                           >
                             {heightBlocked
-                              ? `Tinggi ${parsedHeight} cm belum memenuhi syarat min. ${item.tinggi_minimal_cm} cm`
-                              : `Sesuai untuk tinggi ${parsedHeight} cm`}
+                              ? t.heightBlocked(
+                                  parsedHeight,
+                                  item.tinggi_minimal_cm
+                                )
+                              : t.heightAllowed(parsedHeight)}
                           </div>
                         ) : null}
                       </div>
 
-                      <footer className="mt-4 border-t border-[#E6EEF8] pt-3">
+                      <footer className="mt-4 border-t border-line-soft pt-3">
                         <button
                           type="button"
                           onClick={() => setSelectedWahana(item)}
-                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#0033A0] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#002678]"
+                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-brand-solid px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-solid-hover"
                         >
-                          Detail &amp; Antrean Virtual
+                          {t.ctaBtn}
                         </button>
                       </footer>
                     </div>
@@ -380,10 +378,10 @@ export default function WahanaPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-full flex-col bg-white text-[#0F2347]">
+        <div className="flex min-h-full flex-col bg-canvas text-ink">
           <Navbar />
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-            <div className="h-44 animate-pulse rounded-2xl bg-[#F4F8FC]" />
+            <div className="h-44 animate-pulse rounded-2xl bg-soft" />
           </main>
           <Footer />
         </div>
