@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { Check, Minus, Plus, ShieldCheck } from "lucide-react";
+import { Check, Loader2, Minus, Plus, ShieldCheck } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import {
   api,
   ApiError,
@@ -32,7 +33,8 @@ function PesanContent() {
   const searchParams = useSearchParams();
   const initialPaketId = Number(searchParams.get("paket") || "0");
   const lang = useLang();
-  const t = useMemo(() => getCopy(lang).pesanPage, [lang]);
+  const copy = useMemo(() => getCopy(lang), [lang]);
+  const t = copy.pesanPage;
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [kawasan, setKawasan] = useState<KawasanInfo | null>(null);
@@ -52,6 +54,7 @@ function PesanContent() {
     fallbackKey?: "loadErr" | "needLoginErr" | "txErr";
   } | null>(null);
   const [issuedTicket, setIssuedTicket] = useState<ReservasiTiket | null>(null);
+  const errorAlertRef = useRef<HTMLDivElement>(null);
 
   const errorMsg =
     errorState?.api ??
@@ -115,6 +118,7 @@ function PesanContent() {
     if (!selectedPaket || !selectedTanggal) return;
     if (!hasToken) {
       setErrorState({ fallbackKey: "needLoginErr" });
+      window.requestAnimationFrame(() => errorAlertRef.current?.focus());
       return;
     }
     setSubmitting(true);
@@ -133,6 +137,7 @@ function PesanContent() {
       } else {
         setErrorState({ fallbackKey: "txErr" });
       }
+      window.requestAnimationFrame(() => errorAlertRef.current?.focus());
     } finally {
       setSubmitting(false);
     }
@@ -142,13 +147,14 @@ function PesanContent() {
     <main id="main-content" tabIndex={-1} className="flex-1">
       <section className="border-b border-line bg-soft py-9">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <PageBreadcrumb current={copy.nav.bookTicket} />
           <h1
             className="text-3xl font-bold tracking-tight text-brand sm:text-4xl"
             style={{ fontFamily: "var(--font-display)" }}
           >
             {t.title}
           </h1>
-          <p className="mt-2 text-sm text-ink-muted">{t.sub}</p>
+          <p className="mt-2 max-w-[65ch] text-sm text-ink-muted">{t.sub}</p>
         </div>
       </section>
 
@@ -212,19 +218,19 @@ function PesanContent() {
                 <p className="mt-3 text-xs font-semibold text-ink-muted">
                   {t.gateTokenLabel}
                 </p>
-                <p className="mt-0.5 text-sm font-bold tabular-nums text-brand">
+                <p className="wrap-anywhere mt-0.5 text-sm font-bold tabular-nums text-brand">
                   {issuedTicket.qr_token}
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-3">
                   <Link
                     href="/tiket-saya"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand-solid px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-solid-hover"
+                    className="btn-press inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand-solid px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-solid-hover"
                   >
                     {t.openMyTickets}
                   </Link>
                   <Link
                     href="/wahana"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2.5 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                    className="btn-press inline-flex min-h-[44px] items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2.5 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                   >
                     {t.browseRides}
                   </Link>
@@ -244,7 +250,7 @@ function PesanContent() {
                     <li
                       key={stepNum}
                       aria-current={active ? "step" : undefined}
-                      className={`rounded-xl border px-4 py-3 text-sm font-bold ${
+                      className={`rounded-xl border px-4 py-3 text-sm font-bold transition-colors ${
                         active
                           ? "border-brand-solid bg-brand-solid text-white"
                           : done
@@ -261,7 +267,9 @@ function PesanContent() {
 
             {errorMsg ? (
               <div
+                ref={errorAlertRef}
                 role="alert"
+                tabIndex={-1}
                 className="badge-red mb-6 rounded-xl border p-4 text-sm font-semibold"
               >
                 {errorMsg}
@@ -297,7 +305,7 @@ function PesanContent() {
                             return (
                               <label
                                 key={hari.tanggal}
-                                className={`flex flex-col rounded-xl border-2 p-3 text-left transition-colors ${
+                                className={`btn-press flex flex-col rounded-xl border-2 p-3 text-left transition-colors ${
                                   full
                                     ? "cursor-not-allowed border-line bg-soft opacity-55"
                                     : chosen
@@ -321,7 +329,7 @@ function PesanContent() {
                                 </span>
                                 <span
                                   className={`mt-1 text-[11px] font-bold tabular-nums ${
-                                    full ? "text-[#FCA5A5]" : "text-brand"
+                                    full ? "text-danger" : "text-brand"
                                   }`}
                                 >
                                   {full
@@ -350,7 +358,7 @@ function PesanContent() {
                             return (
                               <label
                                 key={paket.id}
-                                className={`flex flex-col justify-between gap-3 rounded-xl border-2 p-4 sm:flex-row sm:items-center ${
+                                className={`flex flex-col justify-between gap-3 rounded-xl border-2 p-4 transition-colors sm:flex-row sm:items-center ${
                                   chosen
                                     ? "border-line-brand bg-sky"
                                     : "border-line bg-card hover:border-line-brand/70"
@@ -391,7 +399,7 @@ function PesanContent() {
                           type="button"
                           onClick={() => setStep(2)}
                           disabled={!selectedTanggal || !selectedPaket}
-                          className="inline-flex min-h-[48px] items-center rounded-full bg-brand-solid px-6 py-3 text-sm font-bold text-white hover:bg-brand-solid-hover disabled:bg-surface-disabled disabled:text-ink-muted"
+                          className="btn-press inline-flex min-h-[48px] items-center rounded-full bg-brand-solid px-6 py-3 text-sm font-bold text-white hover:bg-brand-solid-hover disabled:bg-surface-disabled disabled:text-ink-muted"
                         >
                           {t.nextStep2}
                         </button>
@@ -424,7 +432,7 @@ function PesanContent() {
                               onClick={() =>
                                 setJumlahTiket((prev) => Math.max(1, prev - 1))
                               }
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line-input bg-card text-ink"
+                              className="btn-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line-input bg-card text-ink hover:border-line-brand"
                             >
                               <Minus className="h-4 w-4" aria-hidden="true" />
                             </button>
@@ -442,7 +450,7 @@ function PesanContent() {
                                   )
                                 )
                               }
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line-input bg-card text-ink"
+                              className="btn-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line-input bg-card text-ink hover:border-line-brand"
                             >
                               <Plus className="h-4 w-4" aria-hidden="true" />
                             </button>
@@ -465,13 +473,13 @@ function PesanContent() {
                             <div className="mt-3 flex flex-wrap gap-2">
                               <Link
                                 href="/masuk"
-                                className="inline-flex min-h-[44px] items-center rounded-full bg-brand-solid px-5 py-2 text-xs font-bold text-white"
+                                className="btn-press inline-flex min-h-[44px] items-center rounded-full bg-brand-solid px-5 py-2 text-xs font-bold text-white"
                               >
                                 {t.loginBtn}
                               </Link>
                               <Link
                                 href="/daftar"
-                                className="inline-flex min-h-[44px] items-center rounded-full border border-line-brand bg-card px-5 py-2 text-xs font-bold text-brand"
+                                className="btn-press inline-flex min-h-[44px] items-center rounded-full border border-line-brand bg-card px-5 py-2 text-xs font-bold text-brand"
                               >
                                 {t.registerBtn}
                               </Link>
@@ -484,14 +492,14 @@ function PesanContent() {
                         <button
                           type="button"
                           onClick={() => setStep(1)}
-                          className="inline-flex min-h-[48px] items-center rounded-full border border-line-input bg-card px-5 py-3 text-sm font-semibold text-ink hover:bg-soft"
+                          className="btn-press inline-flex min-h-[48px] items-center rounded-full border border-line-input bg-card px-5 py-3 text-sm font-semibold text-ink hover:bg-soft"
                         >
                           {t.backBtn}
                         </button>
                         <button
                           type="button"
                           onClick={() => setStep(3)}
-                          className="inline-flex min-h-[48px] items-center rounded-full bg-brand-solid px-6 py-3 text-sm font-bold text-white hover:bg-brand-solid-hover"
+                          className="btn-press inline-flex min-h-[48px] items-center rounded-full bg-brand-solid px-6 py-3 text-sm font-bold text-white hover:bg-brand-solid-hover"
                         >
                           {t.nextStep3}
                         </button>
@@ -513,10 +521,10 @@ function PesanContent() {
                           {t.payments.map((m) => (
                             <label
                               key={m.id}
-                              className={`flex items-start gap-3 rounded-xl border-2 p-4 ${
+                              className={`flex items-start gap-3 rounded-xl border-2 p-4 transition-colors ${
                                 metodeBayar === m.id
                                   ? "border-line-brand bg-sky"
-                                  : "border-line bg-card"
+                                  : "border-line bg-card hover:border-line-brand/70"
                               }`}
                             >
                               <input
@@ -545,18 +553,26 @@ function PesanContent() {
                         <button
                           type="button"
                           onClick={() => setStep(2)}
-                          className="inline-flex min-h-[48px] items-center rounded-full border border-line-input bg-card px-5 py-3 text-sm font-semibold text-ink hover:bg-soft"
+                          className="btn-press inline-flex min-h-[48px] items-center rounded-full border border-line-input bg-card px-5 py-3 text-sm font-semibold text-ink hover:bg-soft"
                         >
                           {t.backBtn}
                         </button>
                         <button
                           type="submit"
                           disabled={submitting || !hasToken}
-                          className="inline-flex min-h-[48px] items-center rounded-full bg-[#FFB800] px-6 py-3 text-sm font-bold text-[#0F2347] hover:bg-[#F2AA00] disabled:bg-surface-disabled disabled:text-ink-muted"
+                          className="btn-press inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#FFB800] px-6 py-3 text-sm font-bold text-[#0F2347] hover:bg-[#F2AA00] disabled:bg-surface-disabled disabled:text-ink-muted"
                         >
-                          {submitting
-                            ? t.payingBtn
-                            : t.payBtn(formatRupiah(totalHarga))}
+                          {submitting ? (
+                            <Loader2
+                              className="h-4 w-4 motion-safe:animate-spin"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                          <span>
+                            {submitting
+                              ? t.payingBtn
+                              : t.payBtn(formatRupiah(totalHarga))}
+                          </span>
                         </button>
                       </div>
                     </div>
@@ -633,7 +649,7 @@ function PesanContent() {
 
 export default function PesanPage() {
   return (
-    <div className="flex min-h-full flex-col bg-canvas text-ink">
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <Navbar />
       <Suspense
         fallback={

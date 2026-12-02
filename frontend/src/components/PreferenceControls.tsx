@@ -23,7 +23,7 @@ export function PreferenceControls() {
   }, [lang]);
 
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex shrink-0 items-center gap-2.5">
       <div
         role="group"
         aria-label={t.controls.languageLabel}
@@ -37,7 +37,7 @@ export function PreferenceControls() {
               type="button"
               onClick={() => setLang(code)}
               aria-pressed={active}
-              className={`inline-flex h-8 min-w-[34px] items-center justify-center rounded-full px-2.5 text-xs font-bold tracking-wide uppercase transition-colors ${
+              className={`btn-press inline-flex h-8 min-w-[34px] items-center justify-center rounded-full px-2.5 text-xs font-bold tracking-wide uppercase transition-colors ${
                 active ? "pref-lang-active" : "pref-lang-inactive"
               }`}
             >
@@ -54,7 +54,7 @@ export function PreferenceControls() {
         title={
           scheme === "dark" ? t.controls.switchToLight : t.controls.switchToDark
         }
-        className="theme-toggle-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors"
+        className="theme-toggle-btn btn-press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors"
       >
         <span className="theme-when-light inline-flex items-center justify-center">
           <Moon className="h-4 w-4" aria-hidden="true" />

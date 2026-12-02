@@ -13,10 +13,10 @@ import {
   MapPin,
   Ruler,
   ShieldCheck,
-  Tag,
   Ticket,
   UtensilsCrossed,
 } from "lucide-react";
+import { CopyPromoButton } from "@/components/CopyPromoButton";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { PhotoSlot } from "@/components/PhotoSlot";
@@ -58,7 +58,9 @@ const ZONA_TABS = ["Semua", "Ekstrem", "Keluarga", "Air"] as const;
 
 export default function HomePage() {
   const lang = useLang();
-  const t = useMemo(() => getCopy(lang).home, [lang]);
+  const copy = useMemo(() => getCopy(lang), [lang]);
+  const t = copy.home;
+  const ui = copy.ui;
 
   const [kawasan, setKawasan] = useState<KawasanInfo | null>(null);
   const [paketList, setPaketList] = useState<PaketTiket[]>([]);
@@ -231,6 +233,16 @@ export default function HomePage() {
     setActiveIndex((prev) => (prev + 1) % localizedWahanaList.length);
   }
 
+  function handleCarouselKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      handlePrevSlide();
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      handleNextSlide();
+    }
+  }
+
   const spotlightLightText = spotlightRide
     ? spotlightRide.status_lampu === "Hijau"
       ? lang === "en"
@@ -244,14 +256,17 @@ export default function HomePage() {
     : "";
 
   return (
-    <div className="flex min-h-full flex-col bg-canvas text-ink">
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
         {/* Section 1: Bright Jelajahin Royal Blue Hero Showcase Banner */}
         <section className="border-b border-line bg-soft py-6 md:py-8">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="relative overflow-hidden rounded-3xl bg-[#0033A0] px-5 pt-6 pb-7 text-white shadow-[0_14px_38px_rgba(0,51,160,0.18)] sm:px-8 md:px-10 md:pt-8">
+            <div
+              onKeyDown={handleCarouselKeyDown}
+              className="relative overflow-hidden rounded-3xl bg-[#0033A0] px-5 pt-6 pb-7 text-white shadow-[0_14px_38px_rgba(0,51,160,0.2)] sm:px-8 md:px-10 md:pt-8"
+            >
               <Image
                 src="/photos/hero-jelajahin.jpg"
                 alt=""
@@ -262,18 +277,25 @@ export default function HomePage() {
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#001F66]/85 via-[#0033A0]/60 to-[#0033A0]/35"
+                className="hero-aurora pointer-events-none absolute inset-0"
               />
+              <span role="status" aria-live="polite" className="visually-hidden">
+                {spotlightRide
+                  ? ui.slideLive(
+                      safeIndex + 1,
+                      localizedWahanaList.length,
+                      spotlightRide.nama_wahana
+                    )
+                  : ""}
+              </span>
+
               {/* Top subtle indicator with live operational status */}
               <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="text-xl font-bold tabular-nums text-white sm:text-2xl">
                     {String(safeIndex + 1).padStart(2, "0")}
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className="h-4 w-px bg-white/35"
-                  />
+                  <span aria-hidden="true" className="h-4 w-px bg-white/35" />
                   <span className="text-xs font-semibold tracking-wide text-[#E2EEFF] sm:text-sm">
                     {spotlightRide
                       ? `${t.heroZonePrefix} ${formatZoneName(spotlightRide.zona, lang)}${t.heroZoneSuffix ? ` ${t.heroZoneSuffix}` : ""}`
@@ -283,7 +305,7 @@ export default function HomePage() {
 
                 <Link
                   href="/pesan"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB800]/50 bg-[#0F2347]/55 px-3.5 py-1 text-xs font-semibold text-[#FFF4CC] backdrop-blur-xs transition-colors hover:bg-[#0F2347]/80"
+                  className="btn-press inline-flex items-center gap-1.5 rounded-full border border-[#FFB800]/60 bg-[#0F2347]/60 px-3.5 py-1.5 text-xs font-semibold text-[#FFF4CC] backdrop-blur-xs transition-colors hover:bg-[#0F2347]/85"
                 >
                   <ShieldCheck
                     className="h-3.5 w-3.5 text-[#FFB800]"
@@ -347,13 +369,13 @@ export default function HomePage() {
                       onClick={() =>
                         spotlightRide && setSelectedWahana(spotlightRide)
                       }
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/80 bg-transparent px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-white hover:text-[#0033A0] disabled:opacity-50 sm:text-sm"
+                      className="btn-press inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/80 bg-transparent px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-white hover:text-[#0033A0] disabled:opacity-50 sm:text-sm"
                     >
                       {t.rideDetailBtn}
                     </button>
                     <Link
                       href="/pesan"
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#FFB800] px-6 py-2 text-xs font-bold text-[#0F2347] transition-colors hover:bg-[#F2AA00] sm:text-sm"
+                      className="btn-press inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#FFB800] px-6 py-2 text-xs font-bold text-[#0F2347] transition-colors hover:bg-[#F2AA00] sm:text-sm"
                     >
                       {t.bookTicketBtn}
                     </Link>
@@ -377,7 +399,7 @@ export default function HomePage() {
                     </div>
                   ) : (
                     <div>
-                      <div className="no-scrollbar flex gap-3.5 overflow-x-auto p-1">
+                      <div className="no-scrollbar flex snap-x snap-mandatory gap-3.5 overflow-x-auto p-1">
                         {rotatedSlides.map(({ ride, originalIndex }, idx) => {
                           const isSelected = idx === 0;
                           return (
@@ -386,7 +408,7 @@ export default function HomePage() {
                               type="button"
                               onClick={() => setActiveIndex(originalIndex)}
                               aria-pressed={isSelected}
-                              className={`group flex w-44 shrink-0 flex-col overflow-hidden rounded-2xl bg-card text-left text-ink shadow-lg transition-all sm:w-48 ${
+                              className={`btn-press group flex w-44 shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-card text-left text-ink shadow-lg transition-all sm:w-48 ${
                                 isSelected
                                   ? "ring-2 ring-[#FFB800]"
                                   : "opacity-90 hover:opacity-100"
@@ -396,6 +418,7 @@ export default function HomePage() {
                                 <PhotoSlot
                                   src={ride.gambar_url}
                                   alt={ride.nama_wahana}
+                                  sizes="200px"
                                 />
                               </div>
                               <div className="flex flex-1 flex-col justify-between p-3.5">
@@ -431,7 +454,7 @@ export default function HomePage() {
                           type="button"
                           onClick={handlePrevSlide}
                           aria-label={t.prevRide}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/60 bg-white/10 text-white transition-colors hover:bg-white hover:text-[#0033A0]"
+                          className="btn-press inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/60 bg-white/10 text-white transition-colors hover:bg-white hover:text-[#0033A0]"
                         >
                           <ChevronLeft
                             className="h-5 w-5"
@@ -442,7 +465,7 @@ export default function HomePage() {
                           type="button"
                           onClick={handleNextSlide}
                           aria-label={t.nextRide}
-                          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/60 bg-white/10 text-white transition-colors hover:bg-white hover:text-[#0033A0]"
+                          className="btn-press inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/60 bg-white/10 text-white transition-colors hover:bg-white hover:text-[#0033A0]"
                         >
                           <ChevronRight
                             className="h-5 w-5"
@@ -461,7 +484,7 @@ export default function HomePage() {
 
               <div className="mt-7 h-1 w-full overflow-hidden rounded-full bg-white/20">
                 <div
-                  className="h-full rounded-full bg-[#FFB800] transition-all"
+                  className="h-full rounded-full bg-[#FFB800] transition-all duration-300"
                   style={{
                     width:
                       localizedWahanaList.length > 0
@@ -529,7 +552,7 @@ export default function HomePage() {
 
               <Link
                 href="/wahana"
-                className="shadow-card flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 transition-colors hover:border-line-brand hover:bg-soft"
+                className="interactive-card btn-press flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 hover:bg-soft"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky text-brand">
                   <Compass className="h-5 w-5" aria-hidden="true" />
@@ -557,7 +580,7 @@ export default function HomePage() {
               </div>
               <Link
                 href="/pesan"
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-[#FFB800] px-6 py-2.5 text-sm font-bold text-[#0F2347] transition-colors hover:bg-[#F2AA00]"
+                className="btn-press inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-[#FFB800] px-6 py-2.5 text-sm font-bold text-[#0F2347] transition-colors hover:bg-[#F2AA00]"
               >
                 {t.plannerCta}
               </Link>
@@ -575,7 +598,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={handleRetry}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-brand-solid px-4 py-2 text-xs font-bold text-white"
+                className="btn-press inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-brand-solid px-4 py-2 text-xs font-bold text-white"
               >
                 {t.retry}
               </button>
@@ -586,7 +609,7 @@ export default function HomePage() {
         {/* Section 3: Beli Tiket Sekarang (2-Card Package Grid) */}
         <section
           id="paket"
-          className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14"
+          className="scroll-mt-24 mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -596,7 +619,7 @@ export default function HomePage() {
               >
                 {t.pkgHeading}
               </h2>
-              <p className="mt-1.5 max-w-2xl text-sm text-ink-muted sm:text-base">
+              <p className="mt-1.5 max-w-[65ch] text-sm text-ink-muted sm:text-base">
                 {t.pkgSub}
               </p>
             </div>
@@ -622,11 +645,11 @@ export default function HomePage() {
               {t.pkgEmpty}
             </div>
           ) : (
-            <div className="mt-7 grid gap-6 md:grid-cols-2">
+            <div className="stagger-grid mt-7 grid gap-6 md:grid-cols-2">
               {localizedPakets.map((paket) => (
                 <article
                   key={paket.id}
-                  className={`shadow-card flex flex-col justify-between rounded-2xl border p-6 ${
+                  className={`interactive-card flex flex-col justify-between rounded-2xl border p-6 ${
                     paket.is_bundle
                       ? "border-line-brand bg-soft"
                       : "border-line bg-card"
@@ -671,7 +694,7 @@ export default function HomePage() {
                     </div>
                     <Link
                       href={`/pesan?paket=${paket.id}`}
-                      className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-5 py-2.5 text-sm font-bold transition-colors ${
+                      className={`btn-press inline-flex min-h-[44px] items-center justify-center rounded-full px-5 py-2.5 text-sm font-bold transition-colors ${
                         paket.is_bundle
                           ? "bg-brand-solid text-white hover:bg-brand-solid-hover"
                           : "border border-line-brand bg-card text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
@@ -689,7 +712,7 @@ export default function HomePage() {
         {/* Section 3B: Promo Spesial + Lihat Semua Promo */}
         <section
           id="promo"
-          className="border-t border-line bg-canvas py-12 md:py-14"
+          className="scroll-mt-24 border-t border-line bg-canvas py-12 md:py-14"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -704,13 +727,13 @@ export default function HomePage() {
               </div>
               <Link
                 href="/promo"
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                className="btn-press inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
               >
                 {t.seeAllPromo}
               </Link>
             </div>
 
-            <div className="mt-7 grid gap-5 md:grid-cols-3">
+            <div className="stagger-grid mt-7 grid gap-5 md:grid-cols-3">
               {loading && localizedPromos.length === 0
                 ? [0, 1, 2].map((i) => (
                     <div
@@ -721,7 +744,7 @@ export default function HomePage() {
                 : localizedPromos.slice(0, 3).map((promo) => (
                     <article
                       key={promo.id}
-                      className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                      className="interactive-card group flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                     >
                       <div className="aspect-[16/9] w-full border-b border-line">
                         <PhotoSlot
@@ -750,11 +773,8 @@ export default function HomePage() {
                             {promo.ringkasan}
                           </p>
                         </div>
-                        <div className="mt-4 flex items-center justify-between gap-2 border-t border-line-soft pt-3">
-                          <span className="inline-flex items-center gap-1 rounded-md bg-sky px-2.5 py-1 text-[11px] font-bold text-brand">
-                            <Tag className="h-3 w-3" aria-hidden="true" />
-                            {promo.kode_promo}
-                          </span>
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-3">
+                          <CopyPromoButton code={promo.kode_promo} />
                           <button
                             type="button"
                             onClick={() =>
@@ -773,7 +793,7 @@ export default function HomePage() {
                                 photoLabel: t.photoPromo,
                               })
                             }
-                            className="inline-flex min-h-[40px] items-center rounded-full px-3 py-1 text-xs font-bold text-brand hover:bg-sky"
+                            className="btn-press inline-flex min-h-[40px] items-center rounded-full px-3 py-1 text-xs font-bold text-brand hover:bg-sky"
                           >
                             {t.detailArrow}
                           </button>
@@ -800,7 +820,7 @@ export default function HomePage() {
               </div>
               <Link
                 href="/wahana"
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                className="btn-press inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
               >
                 {t.openHeightFilter}
               </Link>
@@ -809,7 +829,7 @@ export default function HomePage() {
             <div
               role="tablist"
               aria-label={t.zoneFilterAria}
-              className="mt-6 flex gap-2 overflow-x-auto pb-1"
+              className="mt-6 flex flex-wrap gap-2"
             >
               {ZONA_TABS.map((zona) => {
                 const selected = activeZona === zona;
@@ -820,7 +840,7 @@ export default function HomePage() {
                     role="tab"
                     aria-selected={selected}
                     onClick={() => setActiveZona(zona)}
-                    className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                    className={`btn-press inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 py-2 text-sm font-bold transition-colors ${
                       selected
                         ? "bg-brand-solid text-white"
                         : "border border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
@@ -846,11 +866,11 @@ export default function HomePage() {
                 {t.noRidesInZone}
               </div>
             ) : (
-              <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="stagger-grid mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredWahana.map((wahana) => (
                   <article
                     key={wahana.id}
-                    className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                    className="interactive-card group flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                   >
                     <div className="aspect-video w-full border-b border-line">
                       <PhotoSlot
@@ -885,7 +905,7 @@ export default function HomePage() {
                         <button
                           type="button"
                           onClick={() => setSelectedWahana(wahana)}
-                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                          className="btn-press inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                         >
                           {t.checkDetailQueue}
                         </button>
@@ -901,7 +921,7 @@ export default function HomePage() {
         {/* Section 4B: Acara & Pertunjukan Kawasan */}
         <section
           id="acara"
-          className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14"
+          className="scroll-mt-24 mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -915,13 +935,13 @@ export default function HomePage() {
             </div>
             <Link
               href="/acara"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+              className="btn-press inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
             >
               {t.seeAllEvents}
             </Link>
           </div>
 
-          <div className="mt-7 grid gap-5 md:grid-cols-3">
+          <div className="stagger-grid mt-7 grid gap-5 md:grid-cols-3">
             {loading && localizedAcara.length === 0
               ? [0, 1, 2].map((i) => (
                   <div
@@ -932,7 +952,7 @@ export default function HomePage() {
               : localizedAcara.slice(0, 3).map((acara) => (
                   <article
                     key={acara.id}
-                    className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                    className="interactive-card group flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                   >
                     <div className="aspect-video w-full border-b border-line">
                       <PhotoSlot
@@ -991,7 +1011,7 @@ export default function HomePage() {
                               photoLabel: t.photoEvent,
                             })
                           }
-                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                          className="btn-press inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                         >
                           {t.eventDetailBtn}
                         </button>
@@ -1005,7 +1025,7 @@ export default function HomePage() {
         {/* Section 4C: Resort & Hotel [Lihat Semua Venue] [Food & Beverages] */}
         <section
           id="resort"
-          className="border-y border-line bg-soft py-12 md:py-14"
+          className="scroll-mt-24 border-y border-line bg-soft py-12 md:py-14"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -1021,14 +1041,14 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/venue"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-brand-solid px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-solid-hover"
+                  className="btn-press inline-flex min-h-[44px] items-center gap-2 rounded-full bg-brand-solid px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-solid-hover"
                 >
                   <Building2 className="h-4 w-4" aria-hidden="true" />
                   <span>{t.seeAllVenues}</span>
                 </Link>
                 <Link
                   href="/kuliner"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                  className="btn-press inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                 >
                   <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
                   <span>{t.fnbBtn}</span>
@@ -1039,14 +1059,14 @@ export default function HomePage() {
             <div
               role="tablist"
               aria-label={t.resortTablistAria}
-              className="mt-6 flex gap-2"
+              className="mt-6 flex flex-wrap gap-2"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={resortTab === "venue"}
                 onClick={() => setResortTab("venue")}
-                className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                className={`btn-press inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-sm font-bold transition-colors ${
                   resortTab === "venue"
                     ? "bg-brand-solid text-white"
                     : "border border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
@@ -1059,7 +1079,7 @@ export default function HomePage() {
                 role="tab"
                 aria-selected={resortTab === "fnb"}
                 onClick={() => setResortTab("fnb")}
-                className={`inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                className={`btn-press inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-sm font-bold transition-colors ${
                   resortTab === "fnb"
                     ? "bg-brand-solid text-white"
                     : "border border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
@@ -1070,7 +1090,7 @@ export default function HomePage() {
             </div>
 
             {resortTab === "venue" ? (
-              <div className="mt-6 grid gap-5 md:grid-cols-3">
+              <div className="stagger-grid mt-6 grid gap-5 md:grid-cols-3">
                 {loading && localizedVenues.length === 0
                   ? [0, 1, 2].map((i) => (
                       <div
@@ -1081,7 +1101,7 @@ export default function HomePage() {
                   : localizedVenues.slice(0, 3).map((venue) => (
                       <article
                         key={venue.id}
-                        className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                        className="interactive-card group flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                       >
                         <div className="aspect-video w-full border-b border-line">
                           <PhotoSlot
@@ -1128,7 +1148,7 @@ export default function HomePage() {
                                 photoLabel: t.photoVenue,
                               })
                             }
-                            className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                            className="btn-press mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                           >
                             {t.venueDetailBtn}
                           </button>
@@ -1137,7 +1157,7 @@ export default function HomePage() {
                     ))}
               </div>
             ) : (
-              <div className="mt-6 grid gap-5 md:grid-cols-3">
+              <div className="stagger-grid mt-6 grid gap-5 md:grid-cols-3">
                 {loading && localizedFnb.length === 0
                   ? [0, 1, 2].map((i) => (
                       <div
@@ -1148,7 +1168,7 @@ export default function HomePage() {
                   : localizedFnb.slice(0, 3).map((fnb) => (
                       <article
                         key={fnb.id}
-                        className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                        className="interactive-card group flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                       >
                         <div className="aspect-video w-full border-b border-line">
                           <PhotoSlot
@@ -1195,7 +1215,7 @@ export default function HomePage() {
                                 photoLabel: t.photoFnb,
                               })
                             }
-                            className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                            className="btn-press mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                           >
                             {t.fnbDetailBtn}
                           </button>
@@ -1208,7 +1228,10 @@ export default function HomePage() {
         </section>
 
         {/* Section 4D: Blog & Panduan Wisata */}
-        <section id="blog" className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14">
+        <section
+          id="blog"
+          className="scroll-mt-24 mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14"
+        >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2
@@ -1221,13 +1244,13 @@ export default function HomePage() {
             </div>
             <Link
               href="/blog"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+              className="btn-press inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line-brand bg-card px-5 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
             >
               {t.seeAllArticles}
             </Link>
           </div>
 
-          <div className="mt-7 grid gap-5 md:grid-cols-3">
+          <div className="stagger-grid mt-7 grid gap-5 md:grid-cols-3">
             {loading && localizedBlogs.length === 0
               ? [0, 1, 2].map((i) => (
                   <div
@@ -1238,7 +1261,7 @@ export default function HomePage() {
               : localizedBlogs.slice(0, 3).map((post) => (
                   <article
                     key={post.id}
-                    className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                    className="interactive-card group flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                   >
                     <div className="aspect-video w-full border-b border-line">
                       <PhotoSlot
@@ -1285,7 +1308,7 @@ export default function HomePage() {
                               photoLabel: t.photoArticle,
                             })
                           }
-                          className="inline-flex min-h-[40px] items-center rounded-full px-3 py-1 text-xs font-bold text-brand hover:bg-sky"
+                          className="btn-press inline-flex min-h-[40px] items-center rounded-full px-3 py-1 text-xs font-bold text-brand hover:bg-sky"
                         >
                           {t.readArticle}
                         </button>
@@ -1299,7 +1322,7 @@ export default function HomePage() {
         {/* Section 5: Editorial Numbered Guide (Clean 3-Step Flow) */}
         <section className="border-t border-line bg-soft py-12 md:py-14">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="max-w-2xl">
+            <div className="max-w-[65ch]">
               <h2
                 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
                 style={{ fontFamily: "var(--font-display)" }}

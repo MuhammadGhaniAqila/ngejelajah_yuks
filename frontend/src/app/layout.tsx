@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Poppins } from "next/font/google";
+import { Outfit, Plus_Jakarta_Sans, Poppins } from "next/font/google";
 import { SkipLink } from "@/components/SkipLink";
 import "./globals.css";
+
+const outfit = Outfit({
+  variable: "--font-outfit",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+});
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -30,7 +36,7 @@ export default function RootLayout({
     <html
       lang="id"
       suppressHydrationWarning
-      className={`${poppins.variable} ${jakartaSans.variable} h-full antialiased`}
+      className={`${outfit.variable} ${poppins.variable} ${jakartaSans.variable} h-full antialiased`}
     >
       <head>
         <meta name="color-scheme" content="light dark" suppressHydrationWarning />
@@ -41,7 +47,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-canvas text-ink">
+      <body className="min-h-dvh flex flex-col bg-canvas text-ink">
         <SkipLink />
         {children}
       </body>

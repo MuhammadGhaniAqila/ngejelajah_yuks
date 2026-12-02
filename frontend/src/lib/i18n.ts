@@ -364,6 +364,34 @@ export function getCopy(lang: Lang) {
   if (lang === "en") {
     return {
       skipToMain: "Skip to main content",
+      ui: {
+        breadcrumbAria: "Breadcrumb",
+        copyCode: "Copy",
+        copied: "Copied",
+        copiedLive: (code: string) => `Promo code ${code} copied to clipboard`,
+        showingResults: (shown: number, total: number) =>
+          `Showing ${shown} of ${total} items`,
+        slideLive: (current: number, total: number, title: string) =>
+          `Slide ${current} of ${total}: ${title}`,
+        errorSummaryTitle: "Please fix the following errors",
+        requiredHint: "Required fields are marked with *",
+        confirmCancelPrompt: "Cancel this queue slot?",
+        confirmCancelYes: "Yes, Cancel",
+        confirmCancelNo: "Keep Slot",
+        validation: {
+          nameRequired: "Please enter your full name.",
+          emailRequired: "Please enter your email address.",
+          emailInvalid: "Please enter a valid email address (e.g. name@email.com).",
+          nikRequired: "Please enter your 16-digit National ID (NIK).",
+          nikInvalid: "National ID (NIK) must contain exactly 16 digits.",
+          waRequired: "Please enter an active WhatsApp number.",
+          waInvalid: "Enter a valid phone number (9–15 digits).",
+          passwordRequired: "Please enter your password.",
+          passwordMin: "Password must be at least 8 characters long.",
+          passProgress: (len: number) =>
+            len >= 8 ? "8+ characters met" : `${len}/8 characters`,
+        },
+      },
       controls: {
         languageLabel: "Switch website language",
         switchToDark: "Switch to dark theme",
@@ -398,12 +426,43 @@ export function getCopy(lang: Lang) {
         adminFilament: "Filament Admin Panel",
         logout: "Sign Out",
         login: "Sign In",
+        register: "Sign Up",
         mobilePromo: "Special Promos",
         mobileCatalog: "Ride Catalog",
         mobileBlog: "Blog & Guides",
+        dropdown: {
+          ridesFeatureTag: "Live Crowd & Height Filter",
+          ridesFeatureTitle: "Jelajahin Rides",
+          ridesFeatureDesc:
+            "Check live green/red status lights, wait levels, and child height limits across every park zone.",
+          ridesFeatureCta: "Explore all rides",
+          zoneExtremeDesc:
+            "High-speed coasters and adrenaline attractions with virtual queue support.",
+          zoneFamilyDesc:
+            "Relaxed rides built for kids, toddlers, and multi-generation families.",
+          zoneWaterDesc:
+            "Refreshing whitewater rapids and splash adventures for groups.",
+          bookTicketDesc:
+            "Pick an open visit date and receive an instant QR E-Ticket.",
+          seePromosDesc:
+            "School group rates, early-bird discounts, and priority queue bundles.",
+          myTicketsDesc:
+            "Access your gate QR code and track live virtual ride batch calls.",
+          heightFilterTitle: "Height Eligibility",
+          heightFilterDesc:
+            "Verify minimum rider heights before joining a ride queue.",
+          eventsDesc:
+            "Themed parades, waterfront sunset concerts, and indoor family shows.",
+          resortsDesc:
+            "Beachfront cottages, main-gate hotels, and outdoor gathering venues.",
+          fnbDesc:
+            "Family food courts inside the park and seaside seafood dining.",
+        },
       },
       footer: {
         desc: "Official Jelajahin Theme Park portal for quota-based tickets, seasonal promos, live shows, coastal resorts, dining, and virtual ride queues.",
+        statusLive: "Park Open Daily · 09:00 - 18:00 WIB",
+        copyright: "© 2026 Jelajahin Theme Park. All rights reserved.",
         hours: "Park Operating Hours: 09:00 - 18:00 WIB",
         col1Title: "Tickets & Rides",
         col1Home: "Home",
@@ -803,6 +862,34 @@ export function getCopy(lang: Lang) {
 
   return {
     skipToMain: "Lewati ke konten utama",
+    ui: {
+      breadcrumbAria: "Navigasi halaman",
+      copyCode: "Salin",
+      copied: "Tersalin",
+      copiedLive: (code: string) => `Kode promo ${code} disalin ke papan klip`,
+      showingResults: (shown: number, total: number) =>
+        `Menampilkan ${shown} dari ${total} item`,
+      slideLive: (current: number, total: number, title: string) =>
+        `Slide ${current} dari ${total}: ${title}`,
+      errorSummaryTitle: "Periksa kembali isian berikut",
+      requiredHint: "Kolom wajib diisi ditandai dengan *",
+      confirmCancelPrompt: "Yakin batalkan antrean ini?",
+      confirmCancelYes: "Ya, Batalkan",
+      confirmCancelNo: "Batal",
+      validation: {
+        nameRequired: "Masukkan nama lengkap Anda.",
+        emailRequired: "Masukkan alamat email Anda.",
+        emailInvalid: "Format email belum valid (contoh: nama@email.com).",
+        nikRequired: "Masukkan 16 digit NIK sesuai identitas.",
+        nikInvalid: "NIK harus terdiri dari tepat 16 digit angka.",
+        waRequired: "Masukkan nomor WhatsApp aktif Anda.",
+        waInvalid: "Masukkan nomor WhatsApp yang valid (9–15 digit).",
+        passwordRequired: "Masukkan kata sandi Anda.",
+        passwordMin: "Kata sandi minimal terdiri dari 8 karakter.",
+        passProgress: (len: number) =>
+          len >= 8 ? "Minimal 8 karakter terpenuhi" : `${len}/8 karakter`,
+      },
+    },
     controls: {
       languageLabel: "Pilih bahasa situs",
       switchToDark: "Ganti ke tema gelap",
@@ -836,13 +923,44 @@ export function getCopy(lang: Lang) {
       adminPanel: "Panel Admin",
       adminFilament: "Panel Admin Filament",
       logout: "Keluar",
-      login: "Masuk Akun",
+      login: "Masuk",
+      register: "Daftar",
       mobilePromo: "Promo Spesial",
       mobileCatalog: "Katalog Wahana",
       mobileBlog: "Blog & Panduan",
+      dropdown: {
+        ridesFeatureTag: "Live Crowd & Filter Tinggi",
+        ridesFeatureTitle: "Wahana Jelajahin",
+        ridesFeatureDesc:
+          "Pantau lampu kesiapan, tingkat keramaian, dan syarat tinggi badan di seluruh zona taman.",
+        ridesFeatureCta: "Lihat semua wahana",
+        zoneExtremeDesc:
+          "Roller coaster cepat dan wahana pemacu adrenalin dengan antrean virtual.",
+        zoneFamilyDesc:
+          "Wahana santai yang ramah anak, balita, dan seluruh anggota keluarga.",
+        zoneWaterDesc:
+          "Petualangan arung jeram dan wahana air menyegarkan bersama rombongan.",
+        bookTicketDesc:
+          "Pilih tanggal kuota harian yang tersedia dan dapatkan E-Ticket QR instan.",
+        seePromosDesc:
+          "Potongan rombongan pelajar, early bird, dan paket bundling prioritas.",
+        myTicketsDesc:
+          "Buka QR validasi gerbang dan pantau panggilan kloter antrean virtual.",
+        heightFilterTitle: "Filter Tinggi Badan",
+        heightFilterDesc:
+          "Cek batas tinggi minimal anak sebelum berjalan ke pintu wahana.",
+        eventsDesc:
+          "Parade tematik, pentas musik senja pesisir, dan panggung ilusi keluarga.",
+        resortsDesc:
+          "Cottage tepi pantai, hotel dekat gerbang utama, dan venue gathering.",
+        fnbDesc:
+          "Restoran keluarga di dalam taman hingga hidangan laut tepi pantai.",
+      },
     },
     footer: {
       desc: "Layanan resmi tiket berkuota, promo kunjungan, acara hiburan, akomodasi resort, kuliner pesisir, dan antrean virtual Jelajahin Theme Park.",
+      statusLive: "Kawasan Buka Setiap Hari · 09:00 - 18:00 WIB",
+      copyright: "© 2026 Jelajahin Theme Park. Seluruh hak cipta dilindungi.",
       hours: "Jam Operasional Kawasan: 09:00 - 18:00 WIB",
       col1Title: "Tiket & Wahana",
       col1Home: "Beranda Utama",

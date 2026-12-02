@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calendar, Check, Clock, MapPin, Sparkles } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { PhotoSlot } from "@/components/PhotoSlot";
 import {
   PortalDetailDialog,
@@ -67,12 +68,13 @@ export default function AcaraPage() {
   }, [kategori, acaraList, lang]);
 
   return (
-    <div className="flex min-h-full flex-col bg-canvas text-ink">
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        <section className="border-b border-line bg-soft py-10">
+        <section className="border-b border-line bg-soft py-9">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <PageBreadcrumb current={copy.nav.eventsEntertainment} />
             <div className="inline-flex items-center gap-2 rounded-full bg-sky px-3 py-1 text-xs font-bold text-brand">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.badge}</span>
@@ -83,7 +85,7 @@ export default function AcaraPage() {
             >
               {t.title}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-ink-muted sm:text-base">
+            <p className="mt-2 max-w-[65ch] text-sm text-ink-muted sm:text-base">
               {t.sub}
             </p>
           </div>
@@ -91,32 +93,43 @@ export default function AcaraPage() {
 
         <section className="py-10">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div
-              className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1"
-              role="group"
-              aria-label={t.filterAria}
-            >
-              {KATEGORI_TABS.map((opt) => {
-                const active = kategori === opt;
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => setKategori(opt)}
-                    aria-pressed={active}
-                    className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border-2 px-4 py-2 text-xs font-bold transition-colors ${
-                      active
-                        ? "border-brand-solid bg-brand-solid text-white"
-                        : "border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
-                    }`}
-                  >
-                    {active ? (
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : null}
-                    <span>{formatCategoryName(opt, lang)}</span>
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                className="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label={t.filterAria}
+              >
+                {KATEGORI_TABS.map((opt) => {
+                  const active = kategori === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setKategori(opt)}
+                      aria-pressed={active}
+                      className={`btn-press inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border-2 px-4 py-2 text-xs font-bold transition-colors ${
+                        active
+                          ? "border-brand-solid bg-brand-solid text-white"
+                          : "border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
+                      }`}
+                    >
+                      {active ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : null}
+                      <span>{formatCategoryName(opt, lang)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {!loading ? (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="text-xs font-semibold tabular-nums text-ink-muted"
+                >
+                  {copy.ui.showingResults(filtered.length, acaraList.length)}
+                </p>
+              ) : null}
             </div>
 
             {hasError ? (
@@ -128,7 +141,7 @@ export default function AcaraPage() {
                 <button
                   type="button"
                   onClick={loadAcara}
-                  className="rounded-full bg-brand-solid px-4 py-1.5 text-xs font-bold text-white"
+                  className="btn-press rounded-full bg-brand-solid px-4 py-1.5 text-xs font-bold text-white"
                 >
                   {t.reloadBtn}
                 </button>
@@ -145,11 +158,11 @@ export default function AcaraPage() {
                 ))}
               </div>
             ) : (
-              <div className="mt-7 grid gap-5 md:grid-cols-2">
+              <div className="stagger-grid mt-7 grid gap-5 md:grid-cols-2">
                 {filtered.map((acara) => (
                   <article
                     key={acara.id}
-                    className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                    className="interactive-card group flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                   >
                     <div className="aspect-video w-full border-b border-line">
                       <PhotoSlot
@@ -218,7 +231,7 @@ export default function AcaraPage() {
                               photoLabel: copy.home.photoEvent,
                             })
                           }
-                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                          className="btn-press inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-line-brand bg-card px-4 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                         >
                           {t.detailBtn}
                         </button>

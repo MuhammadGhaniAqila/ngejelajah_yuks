@@ -30,6 +30,7 @@ export function PortalDetailDialog({
   const lang = useLang();
   const t = getCopy(lang).portalDialog;
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const pressedOutsideRef = useRef(false);
 
   useEffect(() => {
@@ -37,11 +38,21 @@ export function PortalDetailDialog({
     if (!dialog) return;
 
     if (item && !dialog.open) {
+      openerRef.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
     } else if (!item && dialog.open) {
       dialog.close();
     }
   }, [item]);
+
+  function handleDialogClose() {
+    onClose();
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener && opener.isConnected) {
+      window.requestAnimationFrame(() => opener.focus());
+    }
+  }
 
   function isOutsideBounds(e: React.PointerEvent<HTMLDialogElement>) {
     const dialog = dialogRef.current;
@@ -60,7 +71,7 @@ export function PortalDetailDialog({
       ref={dialogRef}
       aria-labelledby="portal-dialog-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      onClose={onClose}
+      onClose={handleDialogClose}
       onPointerDown={(e) => {
         pressedOutsideRef.current = isOutsideBounds(e);
       }}
@@ -79,12 +90,13 @@ export function PortalDetailDialog({
               src={item.imageUrl}
               alt={item.title}
               label={item.photoLabel || t.fallbackLabel}
+              zoomOnGroupHover={false}
             />
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
               aria-label={t.closeAria}
-              className="absolute top-3 right-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line bg-card/95 text-ink shadow-sm hover:bg-sky"
+              className="btn-press absolute top-3 right-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line bg-card/95 text-ink shadow-sm hover:bg-sky"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -112,7 +124,7 @@ export function PortalDetailDialog({
             </p>
 
             {item.paragraphs && item.paragraphs.length > 0 ? (
-              <div className="mt-4 space-y-3 border-t border-line-soft pt-4 text-sm leading-relaxed text-ink">
+              <div className="mt-4 max-w-[68ch] space-y-3 border-t border-line-soft pt-4 text-sm leading-relaxed text-ink">
                 {item.paragraphs.map((p, idx) => (
                   <p key={idx}>{p}</p>
                 ))}
@@ -132,7 +144,7 @@ export function PortalDetailDialog({
                 <Link
                   href={item.ctaHref}
                   onClick={() => dialogRef.current?.close()}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand-solid px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-solid-hover"
+                  className="btn-press inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand-solid px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-solid-hover"
                 >
                   {item.ctaLabel}
                 </Link>
@@ -140,7 +152,7 @@ export function PortalDetailDialog({
               <button
                 type="button"
                 onClick={() => dialogRef.current?.close()}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-line-input px-5 py-2.5 text-sm font-semibold text-ink hover:bg-soft"
+                className="btn-press inline-flex min-h-[44px] items-center justify-center rounded-full border border-line-input px-5 py-2.5 text-sm font-semibold text-ink hover:bg-soft"
               >
                 {t.close}
               </button>

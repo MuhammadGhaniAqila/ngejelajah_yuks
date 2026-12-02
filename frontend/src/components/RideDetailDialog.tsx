@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Clock, Ruler, Ticket, Users, X } from "lucide-react";
+import { Clock, Loader2, Ruler, Ticket, Users, X } from "lucide-react";
 import { api, ApiError, useAuthToken } from "@/lib/api";
 import { formatZoneName, getCopy, localizeWahana } from "@/lib/i18n";
 import { useLang } from "@/lib/preferences";
@@ -59,12 +59,13 @@ function RideDetailInner({
           src={localized.gambar_url}
           alt={localized.nama_wahana}
           label={localized.nama_wahana}
+          zoomOnGroupHover={false}
         />
         <button
           type="button"
           onClick={onRequestClose}
           aria-label={t.closeAria}
-          className="absolute top-3 right-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line bg-card/95 text-ink shadow-sm hover:bg-sky"
+          className="btn-press absolute top-3 right-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line bg-card/95 text-ink shadow-sm hover:bg-sky"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -156,10 +157,7 @@ function RideDetailInner({
 
         <div className="mt-5">
           {createdQueue ? (
-            <div
-              role="status"
-              className="badge-green rounded-2xl border p-4"
-            >
+            <div role="status" className="badge-green rounded-2xl border p-4">
               <p className="text-xs font-bold uppercase tracking-wider">
                 {t.queueSuccessTitle}
               </p>
@@ -176,7 +174,7 @@ function RideDetailInner({
                 <Link
                   href="/tiket-saya"
                   onClick={onRequestClose}
-                  className="inline-flex min-h-[44px] items-center rounded-full bg-brand-solid px-5 py-2 text-sm font-bold text-white hover:bg-brand-solid-hover"
+                  className="btn-press inline-flex min-h-[44px] items-center rounded-full bg-brand-solid px-5 py-2 text-sm font-bold text-white hover:bg-brand-solid-hover"
                 >
                   {t.viewMyQueue}
                 </Link>
@@ -199,7 +197,7 @@ function RideDetailInner({
                   <Link
                     href="/masuk"
                     onClick={onRequestClose}
-                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-brand-solid px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-solid-hover"
+                    className="btn-press inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-brand-solid px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-solid-hover"
                   >
                     {t.loginBtn}
                   </Link>
@@ -210,18 +208,26 @@ function RideDetailInner({
                     type="button"
                     disabled={loading || wahana.status_lampu === "Maintenance"}
                     onClick={handleTakeQueue}
-                    className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full bg-brand-solid px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-solid-hover disabled:bg-surface-disabled disabled:text-ink-muted"
+                    className="btn-press inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-brand-solid px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-solid-hover disabled:bg-surface-disabled disabled:text-ink-muted"
                   >
-                    {wahana.status_lampu === "Maintenance"
-                      ? t.maintenanceBtn
-                      : loading
-                        ? t.processingBtn
-                        : t.claimBtn}
+                    {loading ? (
+                      <Loader2
+                        className="h-4 w-4 motion-safe:animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    <span>
+                      {wahana.status_lampu === "Maintenance"
+                        ? t.maintenanceBtn
+                        : loading
+                          ? t.processingBtn
+                          : t.claimBtn}
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={onRequestClose}
-                    className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-line-input px-5 py-3 text-sm font-semibold text-ink hover:bg-soft"
+                    className="btn-press inline-flex min-h-[48px] items-center justify-center rounded-full border border-line-input px-5 py-3 text-sm font-semibold text-ink hover:bg-soft"
                   >
                     {t.closeBtn}
                   </button>
@@ -241,6 +247,7 @@ export function RideDetailDialog({
   onQueueCreated,
 }: RideDetailDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const pressedOutsideRef = useRef(false);
 
   useEffect(() => {
@@ -248,11 +255,21 @@ export function RideDetailDialog({
     if (!dialog) return;
 
     if (wahana && !dialog.open) {
+      openerRef.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
     } else if (!wahana && dialog.open) {
       dialog.close();
     }
   }, [wahana]);
+
+  function handleDialogClose() {
+    onClose();
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener && opener.isConnected) {
+      window.requestAnimationFrame(() => opener.focus());
+    }
+  }
 
   function isOutsideBounds(e: React.PointerEvent<HTMLDialogElement>) {
     const dialog = dialogRef.current;
@@ -271,7 +288,7 @@ export function RideDetailDialog({
       ref={dialogRef}
       aria-labelledby="ride-dialog-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      onClose={onClose}
+      onClose={handleDialogClose}
       onPointerDown={(e) => {
         pressedOutsideRef.current = isOutsideBounds(e);
       }}

@@ -2,9 +2,10 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Ruler, Search, SlidersHorizontal } from "lucide-react";
+import { RefreshCw, Ruler, Search, SlidersHorizontal } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { PhotoSlot } from "@/components/PhotoSlot";
 import { RideDetailDialog } from "@/components/RideDetailDialog";
 import { CrowdBadge, LampuBadge } from "@/components/StatusBadges";
@@ -31,7 +32,8 @@ function WahanaInner({
   initialZona: ZonaOption;
 }) {
   const lang = useLang();
-  const t = useMemo(() => getCopy(lang).wahanaPage, [lang]);
+  const copy = useMemo(() => getCopy(lang), [lang]);
+  const t = copy.wahanaPage;
 
   const [wahanaList, setWahanaList] = useState<Wahana[]>([]);
   const [query, setQuery] = useState(initialQuery);
@@ -88,19 +90,20 @@ function WahanaInner({
   }, [wahanaList, zona, crowd, query, lang]);
 
   return (
-    <div className="flex min-h-full flex-col bg-canvas text-ink">
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
         <section className="border-b border-line bg-soft py-9">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <PageBreadcrumb current={copy.nav.mobileCatalog} />
             <h1
               className="text-3xl font-bold tracking-tight text-brand sm:text-4xl"
               style={{ fontFamily: "var(--font-display)" }}
             >
               {t.title}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base">
+            <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-ink-muted sm:text-base">
               {t.sub}
             </p>
           </div>
@@ -131,7 +134,7 @@ function WahanaInner({
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder={t.searchPlaceholder}
-                      className="min-h-[44px] w-full rounded-xl border border-line-input bg-surface-input py-2 pr-3 pl-9 text-sm text-ink placeholder:text-ink-muted"
+                      className="min-h-[44px] w-full rounded-xl border border-line-input bg-surface-input py-2 pr-3 pl-9 text-base text-ink placeholder:text-ink-muted sm:text-sm"
                     />
                   </div>
                 </div>
@@ -153,13 +156,13 @@ function WahanaInner({
                         setTinggiInput(e.target.value.replace(/\D/g, ""))
                       }
                       placeholder={t.heightPlaceholder}
-                      className="min-h-[44px] w-full rounded-xl border border-line-input bg-surface-input px-3 py-2 text-sm tabular-nums text-ink placeholder:text-ink-muted"
+                      className="min-h-[44px] w-full rounded-xl border border-line-input bg-surface-input px-3 py-2 text-base tabular-nums text-ink placeholder:text-ink-muted sm:text-sm"
                     />
                     <select
                       aria-label={t.presetAria}
                       value={tinggiInput}
                       onChange={(e) => setTinggiInput(e.target.value)}
-                      className="min-h-[44px] rounded-xl border border-line-input bg-surface-input px-2.5 text-xs font-semibold text-ink"
+                      className="min-h-[44px] rounded-xl border border-line-input bg-surface-input px-2.5 text-sm font-semibold text-ink sm:text-xs"
                     >
                       {t.presets.map((preset) => (
                         <option key={preset.label} value={preset.value}>
@@ -183,7 +186,7 @@ function WahanaInner({
                     onChange={(e) =>
                       setCrowd(e.target.value as (typeof CROWD_OPTIONS)[number])
                     }
-                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-line-input bg-surface-input px-3 py-2 text-sm font-medium text-ink"
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-line-input bg-surface-input px-3 py-2 text-base font-medium text-ink sm:text-sm"
                   >
                     {CROWD_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>
@@ -209,7 +212,7 @@ function WahanaInner({
                       type="button"
                       onClick={() => setZona(opt)}
                       aria-pressed={zona === opt}
-                      className={`inline-flex min-h-[40px] items-center rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                      className={`btn-press inline-flex min-h-[40px] items-center rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                         zona === opt
                           ? "bg-brand-solid text-white"
                           : "border border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
@@ -223,13 +226,27 @@ function WahanaInner({
                 <button
                   type="button"
                   onClick={handleRefresh}
-                  className="inline-flex min-h-[40px] items-center rounded-full border border-line-brand bg-card px-4 py-1.5 text-xs font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                  className="btn-press inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-line-brand bg-card px-4 py-1.5 text-xs font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                 >
-                  {t.refreshBtn}
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${loading ? "motion-safe:animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  <span>{t.refreshBtn}</span>
                 </button>
               </div>
             </form>
           </search>
+
+          {!loading && !hasError ? (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-5 text-xs font-semibold tabular-nums text-ink-muted"
+            >
+              {copy.ui.showingResults(filteredList.length, wahanaList.length)}
+            </p>
+          ) : null}
 
           {hasError ? (
             <div
@@ -261,13 +278,13 @@ function WahanaInner({
                   setCrowd("Semua");
                   setTinggiInput("");
                 }}
-                className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-brand-solid px-5 py-2 text-sm font-bold text-white"
+                className="btn-press mt-4 inline-flex min-h-[44px] items-center rounded-full bg-brand-solid px-5 py-2 text-sm font-bold text-white"
               >
                 {t.resetBtn}
               </button>
             </div>
           ) : (
-            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="stagger-grid mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredList.map((item) => {
                 const heightBlocked =
                   parsedHeight !== null &&
@@ -276,7 +293,7 @@ function WahanaInner({
                 return (
                   <article
                     key={item.id}
-                    className={`shadow-card flex flex-col overflow-hidden rounded-2xl border bg-card ${
+                    className={`interactive-card group flex flex-col overflow-hidden rounded-2xl border bg-card ${
                       heightBlocked ? "border-[#FCA5A5]" : "border-line"
                     }`}
                   >
@@ -332,7 +349,7 @@ function WahanaInner({
                         <button
                           type="button"
                           onClick={() => setSelectedWahana(item)}
-                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-brand-solid px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-solid-hover"
+                          className="btn-press inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-brand-solid px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-solid-hover"
                         >
                           {t.ctaBtn}
                         </button>
@@ -378,7 +395,7 @@ export default function WahanaPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-full flex-col bg-canvas text-ink">
+        <div className="flex min-h-dvh flex-col bg-canvas text-ink">
           <Navbar />
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
             <div className="h-44 animate-pulse rounded-2xl bg-soft" />

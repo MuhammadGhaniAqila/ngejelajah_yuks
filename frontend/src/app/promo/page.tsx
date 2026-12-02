@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Calendar, Check, Tag, Ticket } from "lucide-react";
+import { Calendar, Check, Ticket } from "lucide-react";
+import { CopyPromoButton } from "@/components/CopyPromoButton";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { PhotoSlot } from "@/components/PhotoSlot";
 import {
   PortalDetailDialog,
@@ -73,12 +75,13 @@ export default function PromoPage() {
   }, [kategori, promoList, lang]);
 
   return (
-    <div className="flex min-h-full flex-col bg-canvas text-ink">
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        <section className="border-b border-line bg-soft py-10">
+        <section className="border-b border-line bg-soft py-9">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <PageBreadcrumb current={copy.nav.mobilePromo} />
             <div className="badge-amber-soft inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold">
               <Ticket className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.badge}</span>
@@ -89,7 +92,7 @@ export default function PromoPage() {
             >
               {t.title}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-ink-muted sm:text-base">
+            <p className="mt-2 max-w-[65ch] text-sm text-ink-muted sm:text-base">
               {t.sub}
             </p>
           </div>
@@ -97,32 +100,43 @@ export default function PromoPage() {
 
         <section className="py-10">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div
-              className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1"
-              role="group"
-              aria-label={t.filterAria}
-            >
-              {KATEGORI_TABS.map((opt) => {
-                const active = kategori === opt;
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => setKategori(opt)}
-                    aria-pressed={active}
-                    className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border-2 px-4 py-2 text-xs font-bold transition-colors ${
-                      active
-                        ? "border-brand-solid bg-brand-solid text-white"
-                        : "border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
-                    }`}
-                  >
-                    {active ? (
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : null}
-                    <span>{formatCategoryName(opt, lang)}</span>
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                className="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label={t.filterAria}
+              >
+                {KATEGORI_TABS.map((opt) => {
+                  const active = kategori === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setKategori(opt)}
+                      aria-pressed={active}
+                      className={`btn-press inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border-2 px-4 py-2 text-xs font-bold transition-colors ${
+                        active
+                          ? "border-brand-solid bg-brand-solid text-white"
+                          : "border-line bg-card text-ink-muted hover:border-line-brand hover:text-brand"
+                      }`}
+                    >
+                      {active ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : null}
+                      <span>{formatCategoryName(opt, lang)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {!loading ? (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="text-xs font-semibold tabular-nums text-ink-muted"
+                >
+                  {copy.ui.showingResults(filtered.length, promoList.length)}
+                </p>
+              ) : null}
             </div>
 
             {hasError ? (
@@ -134,7 +148,7 @@ export default function PromoPage() {
                 <button
                   type="button"
                   onClick={loadPromo}
-                  className="rounded-full bg-brand-solid px-4 py-1.5 text-xs font-bold text-white"
+                  className="btn-press rounded-full bg-brand-solid px-4 py-1.5 text-xs font-bold text-white"
                 >
                   {t.reloadBtn}
                 </button>
@@ -151,11 +165,11 @@ export default function PromoPage() {
                 ))}
               </div>
             ) : (
-              <div className="mt-7 grid gap-5 md:grid-cols-2">
+              <div className="stagger-grid mt-7 grid gap-5 md:grid-cols-2">
                 {filtered.map((promo) => (
                   <article
                     key={promo.id}
-                    className="shadow-card flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
+                    className="interactive-card group flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                   >
                     <div className="aspect-[16/9] w-full border-b border-line">
                       <PhotoSlot
@@ -192,10 +206,10 @@ export default function PromoPage() {
                       </div>
 
                       <div className="ticket-divider mt-5 flex flex-wrap items-center justify-between gap-3 pt-4">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky px-3 py-1.5 text-xs font-bold tabular-nums text-brand">
-                          <Tag className="h-3.5 w-3.5" aria-hidden="true" />
-                          {t.codePrefix} {promo.kode_promo}
-                        </span>
+                        <CopyPromoButton
+                          code={promo.kode_promo}
+                          prefix={t.codePrefix}
+                        />
                         <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
@@ -215,13 +229,13 @@ export default function PromoPage() {
                                 photoLabel: copy.home.photoPromo,
                               })
                             }
-                            className="inline-flex min-h-[40px] items-center rounded-full border border-line-brand bg-card px-4 py-1.5 text-xs font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
+                            className="btn-press inline-flex min-h-[40px] items-center rounded-full border border-line-brand bg-card px-4 py-1.5 text-xs font-bold text-brand hover:bg-brand-solid hover:border-brand-solid hover:text-white"
                           >
                             {t.detailBtn}
                           </button>
                           <Link
                             href="/pesan"
-                            className="inline-flex min-h-[40px] items-center rounded-full bg-brand-solid px-4 py-1.5 text-xs font-bold text-white hover:bg-brand-solid-hover"
+                            className="btn-press inline-flex min-h-[40px] items-center rounded-full bg-brand-solid px-4 py-1.5 text-xs font-bold text-white hover:bg-brand-solid-hover"
                           >
                             {t.bookBtn}
                           </Link>

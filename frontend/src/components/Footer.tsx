@@ -1,6 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { useMemo } from "react";
+import {
+  WordmarkFooter,
+  type WordmarkFooterColumn,
+} from "@/components/ui/wordmark-footer";
 import { getCopy } from "@/lib/i18n";
 import { useLang } from "@/lib/preferences";
 
@@ -12,138 +16,51 @@ const filamentAdminUrl =
 
 export function Footer() {
   const lang = useLang();
-  const t = getCopy(lang).footer;
+  const t = useMemo(() => getCopy(lang).footer, [lang]);
+
+  const columns = useMemo<WordmarkFooterColumn[]>(
+    () => [
+      {
+        title: t.col1Title,
+        links: [
+          { label: t.col1Home, href: "/" },
+          { label: t.col1Book, href: "/pesan" },
+          { label: t.col1Rides, href: "/wahana" },
+          { label: t.col1MyTickets, href: "/tiket-saya" },
+        ],
+      },
+      {
+        title: t.col2Title,
+        links: [
+          { label: t.col2Promo, href: "/promo" },
+          { label: t.col2Events, href: "/acara" },
+          { label: t.col2Venue, href: "/venue" },
+          { label: t.col2Fnb, href: "/kuliner" },
+          { label: t.col2Blog, href: "/blog" },
+        ],
+      },
+      {
+        title: t.col3Title,
+        links: [
+          { label: t.col3Login, href: "/masuk", accent: true },
+          { label: t.col3Register, href: "/daftar" },
+          { label: t.col3Admin, href: filamentAdminUrl, external: true },
+        ],
+      },
+    ],
+    [t]
+  );
 
   return (
-    <footer className="mt-auto border-t border-line bg-canvas text-ink-muted">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/photos/logo-jelajahin.jpg"
-              alt=""
-              width={38}
-              height={38}
-              className="h-9 w-9 shrink-0 rounded-full bg-white object-cover"
-            />
-            <p
-              className="text-2xl font-bold tracking-wide text-brand uppercase"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Jelajahin
-            </p>
-          </div>
-          <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-            {t.desc}
-          </p>
-          <p className="mt-3 text-xs font-bold text-brand">{t.hours}</p>
-        </div>
-
-        <div>
-          <h2 className="text-sm font-bold tracking-wide text-ink">
-            {t.col1Title}
-          </h2>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li>
-              <Link href="/" className="hover:text-brand hover:underline">
-                {t.col1Home}
-              </Link>
-            </li>
-            <li>
-              <Link href="/pesan" className="hover:text-brand hover:underline">
-                {t.col1Book}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/wahana"
-                className="hover:text-brand hover:underline"
-              >
-                {t.col1Rides}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/tiket-saya"
-                className="hover:text-brand hover:underline"
-              >
-                {t.col1MyTickets}
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h2 className="text-sm font-bold tracking-wide text-ink">
-            {t.col2Title}
-          </h2>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li>
-              <Link href="/promo" className="hover:text-brand hover:underline">
-                {t.col2Promo}
-              </Link>
-            </li>
-            <li>
-              <Link href="/acara" className="hover:text-brand hover:underline">
-                {t.col2Events}
-              </Link>
-            </li>
-            <li>
-              <Link href="/venue" className="hover:text-brand hover:underline">
-                {t.col2Venue}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/kuliner"
-                className="hover:text-brand hover:underline"
-              >
-                {t.col2Fnb}
-              </Link>
-            </li>
-            <li>
-              <Link href="/blog" className="hover:text-brand hover:underline">
-                {t.col2Blog}
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h2 className="text-sm font-bold tracking-wide text-ink">
-            {t.col3Title}
-          </h2>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li>
-              <Link
-                href="/masuk"
-                className="font-semibold text-brand hover:underline"
-              >
-                {t.col3Login}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/daftar"
-                className="hover:text-brand hover:underline"
-              >
-                {t.col3Register}
-              </Link>
-            </li>
-            <li>
-              <a
-                href={filamentAdminUrl}
-                className="hover:text-brand hover:underline"
-              >
-                {t.col3Admin}
-              </a>
-            </li>
-            <li className="text-xs text-ink-muted">{t.address}</li>
-            <li className="text-xs font-semibold text-brand">{t.care}</li>
-          </ul>
-        </div>
-      </div>
-    </footer>
+    <WordmarkFooter
+      wordmark="Jelajahin"
+      logoSrc="/photos/logo-jelajahin.jpg"
+      description={t.desc}
+      statusText={t.statusLive}
+      columns={columns}
+      address={t.address}
+      careText={t.care}
+      copyright={t.copyright}
+    />
   );
 }
