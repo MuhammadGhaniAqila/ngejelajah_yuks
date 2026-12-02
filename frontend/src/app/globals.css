@@ -619,6 +619,59 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+/* Floating AI Agent Launcher (bottom-right, safe-area aware, brand royal blue orb) */
+.ai-fab-anchor {
+  right: max(1.25rem, env(safe-area-inset-right, 0px));
+  bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 640px) {
+  .ai-fab-anchor {
+    right: max(1.75rem, env(safe-area-inset-right, 0px));
+    bottom: max(1.75rem, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.ai-fab-btn {
+  background: linear-gradient(140deg, #0033a0 0%, #1d54cc 58%, #0284c7 100%);
+  box-shadow:
+    0 12px 28px -6px rgba(0, 51, 160, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+  transition:
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    filter 200ms ease;
+}
+
+@media (hover: hover) {
+  .ai-fab-btn:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow:
+      0 16px 34px -6px rgba(0, 51, 160, 0.56),
+      0 0 0 1px rgba(255, 255, 255, 0.28) inset;
+  }
+}
+
+.ai-fab-btn:active {
+  transform: scale(0.95);
+}
+
+@keyframes ai-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ai-panel-enter {
+  transform-origin: bottom right;
+  animation: ai-panel-in 220ms var(--ease-out) both;
+}
+
 /* Identity motif: perforated light coastal ticket divider */
 .ticket-divider {
   position: relative;
@@ -642,10 +695,12 @@ dialog::backdrop {
     scroll-behavior: auto;
   }
   .stagger-grid > *,
-  .nav-menu-popup {
+  .nav-menu-popup,
+  .ai-panel-enter {
     animation: none !important;
   }
   .interactive-card:hover,
+  .ai-fab-btn:hover,
   .btn-press:active:not(:disabled) {
     transform: none !important;
   }

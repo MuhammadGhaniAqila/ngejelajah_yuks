@@ -397,6 +397,31 @@ export function getCopy(lang: Lang) {
         switchToDark: "Switch to dark theme",
         switchToLight: "Switch to light theme",
       },
+      aiAgent: {
+        openLabel: "Open Jelajahin AI Assistant",
+        closeLabel: "Close Jelajahin AI Assistant",
+        tooltip: "Jelajahin AI",
+        title: "Jelajahin AI",
+        subtitle: "Smart Park Assistant",
+        statusBadge: "Ready to connect",
+        welcome:
+          "Hi! I'm Jelajahin AI. Once connected to your AI Agent backend, I'll help visitors pick rides by height, find promos, and plan virtual queues.",
+        promptLabel: "Quick topics",
+        prompts: [
+          "Kid-friendly rides",
+          "Today's ticket promos",
+          "How virtual queue works",
+        ],
+        placeholderReply:
+          "Jelajahin AI agent engine isn't connected yet. Plug your AI API into AiAgentLauncher.tsx to enable live answers—meanwhile, you can jump directly to our catalog below.",
+        inputPlaceholder: "Ask Jelajahin AI...",
+        sendLabel: "Send message",
+        quickLinks: {
+          rides: "Browse Rides",
+          promos: "See Promos",
+          tickets: "My Tickets",
+        },
+      },
       nav: {
         mainAria: "Primary",
         mobileAria: "Mobile menu",
@@ -894,6 +919,31 @@ export function getCopy(lang: Lang) {
       languageLabel: "Pilih bahasa situs",
       switchToDark: "Ganti ke tema gelap",
       switchToLight: "Ganti ke tema terang",
+    },
+    aiAgent: {
+      openLabel: "Buka Asisten Jelajahin AI",
+      closeLabel: "Tutup Asisten Jelajahin AI",
+      tooltip: "Jelajahin AI",
+      title: "Jelajahin AI",
+      subtitle: "Asisten Pintar Kawasan",
+      statusBadge: "Siap dihubungkan",
+      welcome:
+        "Halo! Saya Jelajahin AI. Setelah dihubungkan ke backend AI Agent nanti, saya siap bantu pilih wahana sesuai tinggi badan, cek promo, dan atur antrean virtual.",
+      promptLabel: "Topik cepat",
+      prompts: [
+        "Wahana ramah anak",
+        "Promo tiket hari ini",
+        "Cara pakai antrean virtual",
+      ],
+      placeholderReply:
+        "Engine AI Agent belum dihubungkan. Kamu bisa sambungkan API AI nanti langsung di AiAgentLauncher.tsx — sementara itu, silakan akses cepat menu berikut.",
+      inputPlaceholder: "Tanya Jelajahin AI...",
+      sendLabel: "Kirim pesan",
+      quickLinks: {
+        rides: "Lihat Wahana",
+        promos: "Cek Promo",
+        tickets: "Tiket Saya",
+      },
     },
     nav: {
       mainAria: "Utama",
