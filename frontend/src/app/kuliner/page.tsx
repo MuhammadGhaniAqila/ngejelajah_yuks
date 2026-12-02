@@ -77,8 +77,8 @@ export default function KulinerPage() {
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        <section className="border-b border-line bg-soft py-9">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <section className="border-b border-line bg-soft py-10 md:py-12">
+          <div className="page-shell">
             <PageBreadcrumb current={copy.nav.foodBeverages} />
             <div className="inline-flex items-center gap-2 rounded-full bg-sky px-3 py-1 text-xs font-bold text-brand">
               <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden="true" />
@@ -96,8 +96,8 @@ export default function KulinerPage() {
           </div>
         </section>
 
-        <section className="py-10">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <section className="py-10 md:py-14">
+          <div className="page-shell">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div
                 className="flex flex-wrap items-center gap-2"
@@ -163,7 +163,7 @@ export default function KulinerPage() {
                 ))}
               </div>
             ) : (
-              <div className="stagger-grid mt-7 grid gap-5 md:grid-cols-2">
+              <div className="stagger-grid mt-8 grid gap-7 md:grid-cols-2 lg:gap-8">
                 {filtered.map((fnb) => (
                   <article
                     key={fnb.id}

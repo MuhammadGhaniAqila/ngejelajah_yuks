@@ -133,7 +133,7 @@ export default function MasukPage() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto flex w-full max-w-md flex-1 items-center px-4 py-12 sm:px-6"
+        className="mx-auto flex w-full max-w-lg flex-1 items-center px-5 py-14 sm:px-8 md:py-20"
       >
         <div className="shadow-card w-full rounded-3xl border border-line bg-card p-6 sm:p-8">
           <div className="flex items-center gap-2 text-xs font-bold text-brand uppercase">

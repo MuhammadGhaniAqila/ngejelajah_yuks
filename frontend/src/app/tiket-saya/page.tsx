@@ -103,8 +103,8 @@ export default function TiketSayaPage() {
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        <section className="border-b border-line bg-soft py-9">
-          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:flex-row sm:items-end sm:justify-between sm:px-6">
+        <section className="border-b border-line bg-soft py-10 md:py-12">
+          <div className="page-shell flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <PageBreadcrumb current={copy.nav.myTicketsQueues} />
               <h1
@@ -134,7 +134,7 @@ export default function TiketSayaPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <section className="page-shell py-10 md:py-14">
           {!hasToken ? (
             <div className="mx-auto max-w-lg rounded-2xl border border-line bg-soft p-8 text-center">
               <Ticket
@@ -203,7 +203,7 @@ export default function TiketSayaPage() {
                     .
                   </div>
                 ) : (
-                  <div className="stagger-grid mt-4 grid gap-6 md:grid-cols-2">
+                  <div className="stagger-grid mt-6 grid gap-7 md:grid-cols-2 lg:gap-8">
                     {tiketList.map((tiket) => {
                       const active =
                         tiket.status_kunjungan === "Aktif di Kawasan";
@@ -299,7 +299,7 @@ export default function TiketSayaPage() {
                     {t.emptyQueuesAfter}
                   </div>
                 ) : (
-                  <div className="stagger-grid mt-4 grid gap-4 md:grid-cols-2">
+                  <div className="stagger-grid mt-6 grid gap-6 md:grid-cols-2 lg:gap-8">
                     {antreanList.map((antrean) => {
                       const isCalled = antrean.status_antrean === "Dipanggil";
                       const isWaiting = antrean.status_antrean === "Menunggu";

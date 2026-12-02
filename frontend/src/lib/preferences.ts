@@ -1,9 +1,24 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 export type Lang = "id" | "en";
 export type ColorScheme = "light" | "dark";
+
+interface ViewTransitionLike {
+  ready: Promise<void>;
+  finished: Promise<void>;
+}
+
+type DocumentWithViewTransition = Document & {
+  startViewTransition?: (
+    updateCallback: () => void | Promise<void>
+  ) => ViewTransitionLike;
+};
+
+let activeTransitionId = 0;
+let fallbackTimer: number | null = null;
 
 export const COLOR_SCHEME_STORAGE_KEY = "color-scheme";
 export const LANG_STORAGE_KEY = "jelajahin_lang";
@@ -123,12 +138,7 @@ export function setLang(next: Lang): void {
   window.dispatchEvent(new Event(PREF_EVENT));
 }
 
-/**
- * Two-state color-scheme toggle following modern-web-guidance:
- * removes the stored override when matching the system preference, otherwise stores "light" | "dark".
- */
-export function toggleColorScheme(): void {
-  if (typeof window === "undefined") return;
+function applyThemeSwitch(flush = false): ColorScheme {
   const current = getEffectiveSchemeSnapshot();
   const target: ColorScheme = current === "dark" ? "light" : "dark";
   const system = getSystemScheme();
@@ -148,5 +158,120 @@ export function toggleColorScheme(): void {
     if (meta) meta.content = target;
   }
 
-  window.dispatchEvent(new Event(PREF_EVENT));
+  const notify = () => window.dispatchEvent(new Event(PREF_EVENT));
+  if (flush) {
+    flushSync(notify);
+  } else {
+    notify();
+  }
+
+  return target;
+}
+
+function resolveTransitionOrigin(
+  origin?: { x: number; y: number } | HTMLElement | null
+): { x: number; y: number } {
+  if (origin && "getBoundingClientRect" in origin) {
+    const rect = origin.getBoundingClientRect();
+    return {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    };
+  }
+  if (
+    origin &&
+    typeof origin.x === "number" &&
+    typeof origin.y === "number"
+  ) {
+    return { x: origin.x, y: origin.y };
+  }
+  return {
+    x: window.innerWidth / 2,
+    y: window.innerHeight / 2,
+  };
+}
+
+/**
+ * Two-state color-scheme toggle following modern-web-guidance with a circular
+ * View Transitions API reveal originating from the clicked toggle button.
+ */
+export function toggleColorScheme(
+  origin?: { x: number; y: number } | HTMLElement | null
+): void {
+  if (typeof window === "undefined") return;
+
+  const reduceMotion =
+    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+  const doc = document as DocumentWithViewTransition;
+
+  if (reduceMotion) {
+    applyThemeSwitch();
+    return;
+  }
+
+  if (typeof doc.startViewTransition !== "function") {
+    const root = document.documentElement;
+    root.classList.add("theme-fallback-fade");
+    applyThemeSwitch();
+    if (fallbackTimer !== null) {
+      window.clearTimeout(fallbackTimer);
+    }
+    fallbackTimer = window.setTimeout(() => {
+      root.classList.remove("theme-fallback-fade");
+      fallbackTimer = null;
+    }, 400);
+    return;
+  }
+
+  const { x, y } = resolveTransitionOrigin(origin);
+  const endRadius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  );
+
+  const root = document.documentElement;
+  const transitionId = ++activeTransitionId;
+  root.classList.add("theme-transitioning");
+
+  let transition: ViewTransitionLike;
+  try {
+    transition = doc.startViewTransition(() => {
+      applyThemeSwitch(true);
+    });
+  } catch {
+    if (activeTransitionId === transitionId) {
+      root.classList.remove("theme-transitioning");
+    }
+    applyThemeSwitch();
+    return;
+  }
+
+  transition.ready
+    .then(() => {
+      if (activeTransitionId !== transitionId) return;
+      root.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 580,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        }
+      );
+    })
+    .catch(() => {
+      // Transition aborted or skipped (e.g., rapid clicks or background tab)
+    });
+
+  transition.finished
+    .catch(() => {})
+    .finally(() => {
+      if (activeTransitionId === transitionId) {
+        root.classList.remove("theme-transitioning");
+      }
+    });
 }

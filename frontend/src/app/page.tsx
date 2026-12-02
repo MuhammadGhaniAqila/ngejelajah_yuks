@@ -261,11 +261,11 @@ export default function HomePage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1">
         {/* Section 1: Bright Jelajahin Royal Blue Hero Showcase Banner */}
-        <section className="border-b border-line bg-soft py-6 md:py-8">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <section className="border-b border-line bg-soft py-8 md:py-12">
+          <div className="page-shell">
             <div
               onKeyDown={handleCarouselKeyDown}
-              className="relative overflow-hidden rounded-3xl bg-[#0033A0] px-5 pt-6 pb-7 text-white shadow-[0_14px_38px_rgba(0,51,160,0.2)] sm:px-8 md:px-10 md:pt-8"
+              className="relative overflow-hidden rounded-3xl bg-[#0033A0] px-6 pt-8 pb-9 text-white shadow-[0_14px_38px_rgba(0,51,160,0.2)] sm:px-10 md:px-12 lg:px-14 md:pt-10 md:pb-10"
             >
               <Image
                 src="/photos/hero-jelajahin.jpg"
@@ -399,7 +399,7 @@ export default function HomePage() {
                     </div>
                   ) : (
                     <div>
-                      <div className="no-scrollbar flex snap-x snap-mandatory gap-3.5 overflow-x-auto p-1">
+                      <div className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto p-1 lg:gap-5">
                         {rotatedSlides.map(({ ride, originalIndex }, idx) => {
                           const isSelected = idx === 0;
                           return (
@@ -408,7 +408,7 @@ export default function HomePage() {
                               type="button"
                               onClick={() => setActiveIndex(originalIndex)}
                               aria-pressed={isSelected}
-                              className={`btn-press group flex w-44 shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-card text-left text-ink shadow-lg transition-all sm:w-48 ${
+                              className={`btn-press group flex w-48 shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-card text-left text-ink shadow-lg transition-all sm:w-52 lg:w-56 ${
                                 isSelected
                                   ? "ring-2 ring-[#FFB800]"
                                   : "opacity-90 hover:opacity-100"
@@ -498,9 +498,9 @@ export default function HomePage() {
         </section>
 
         {/* Section 2: Quick Utility Pills + Trip Planner Bar */}
-        <section className="border-b border-line bg-canvas py-6">
-          <div className="mx-auto max-w-6xl space-y-5 px-4 sm:px-6">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <section className="border-b border-line bg-canvas py-8 md:py-10">
+          <div className="page-shell space-y-6">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
               <div className="shadow-card flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky text-brand">
                   <Clock className="h-5 w-5" aria-hidden="true" />
@@ -589,7 +589,7 @@ export default function HomePage() {
         </section>
 
         {hasError ? (
-          <div className="mx-auto mt-6 max-w-6xl px-4 sm:px-6">
+          <div className="page-shell mt-8">
             <div
               role="alert"
               className="badge-red flex flex-col gap-3 rounded-xl border p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
@@ -609,7 +609,7 @@ export default function HomePage() {
         {/* Section 3: Beli Tiket Sekarang (2-Card Package Grid) */}
         <section
           id="paket"
-          className="scroll-mt-24 mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14"
+          className="page-shell scroll-mt-24 py-14 md:py-20"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -645,11 +645,11 @@ export default function HomePage() {
               {t.pkgEmpty}
             </div>
           ) : (
-            <div className="stagger-grid mt-7 grid gap-6 md:grid-cols-2">
+            <div className="stagger-grid mt-9 grid gap-7 md:grid-cols-2 lg:gap-8">
               {localizedPakets.map((paket) => (
                 <article
                   key={paket.id}
-                  className={`interactive-card flex flex-col justify-between rounded-2xl border p-6 ${
+                  className={`interactive-card flex flex-col justify-between rounded-2xl border p-6 lg:p-8 ${
                     paket.is_bundle
                       ? "border-line-brand bg-soft"
                       : "border-line bg-card"
@@ -712,9 +712,9 @@ export default function HomePage() {
         {/* Section 3B: Promo Spesial + Lihat Semua Promo */}
         <section
           id="promo"
-          className="scroll-mt-24 border-t border-line bg-canvas py-12 md:py-14"
+          className="scroll-mt-24 border-t border-line bg-canvas py-14 md:py-20"
         >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="page-shell">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2
@@ -733,7 +733,7 @@ export default function HomePage() {
               </Link>
             </div>
 
-            <div className="stagger-grid mt-7 grid gap-5 md:grid-cols-3">
+            <div className="stagger-grid mt-9 grid gap-7 md:grid-cols-3 lg:gap-8">
               {loading && localizedPromos.length === 0
                 ? [0, 1, 2].map((i) => (
                     <div
@@ -806,8 +806,8 @@ export default function HomePage() {
         </section>
 
         {/* Section 4: Jelajah Wahana & Kepadatan Live */}
-        <section className="border-y border-line bg-soft py-12 md:py-14">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <section className="border-y border-line bg-soft py-14 md:py-20">
+          <div className="page-shell">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2
@@ -866,7 +866,7 @@ export default function HomePage() {
                 {t.noRidesInZone}
               </div>
             ) : (
-              <div className="stagger-grid mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="stagger-grid mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
                 {filteredWahana.map((wahana) => (
                   <article
                     key={wahana.id}
@@ -921,7 +921,7 @@ export default function HomePage() {
         {/* Section 4B: Acara & Pertunjukan Kawasan */}
         <section
           id="acara"
-          className="scroll-mt-24 mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14"
+          className="page-shell scroll-mt-24 py-14 md:py-20"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -941,7 +941,7 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="stagger-grid mt-7 grid gap-5 md:grid-cols-3">
+          <div className="stagger-grid mt-9 grid gap-7 md:grid-cols-3 lg:gap-8">
             {loading && localizedAcara.length === 0
               ? [0, 1, 2].map((i) => (
                   <div
@@ -1025,9 +1025,9 @@ export default function HomePage() {
         {/* Section 4C: Resort & Hotel [Lihat Semua Venue] [Food & Beverages] */}
         <section
           id="resort"
-          className="scroll-mt-24 border-y border-line bg-soft py-12 md:py-14"
+          className="scroll-mt-24 border-y border-line bg-soft py-14 md:py-20"
         >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="page-shell">
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div>
                 <h2
@@ -1090,7 +1090,7 @@ export default function HomePage() {
             </div>
 
             {resortTab === "venue" ? (
-              <div className="stagger-grid mt-6 grid gap-5 md:grid-cols-3">
+              <div className="stagger-grid mt-8 grid gap-7 md:grid-cols-3 lg:gap-8">
                 {loading && localizedVenues.length === 0
                   ? [0, 1, 2].map((i) => (
                       <div
@@ -1157,7 +1157,7 @@ export default function HomePage() {
                     ))}
               </div>
             ) : (
-              <div className="stagger-grid mt-6 grid gap-5 md:grid-cols-3">
+              <div className="stagger-grid mt-8 grid gap-7 md:grid-cols-3 lg:gap-8">
                 {loading && localizedFnb.length === 0
                   ? [0, 1, 2].map((i) => (
                       <div
@@ -1230,7 +1230,7 @@ export default function HomePage() {
         {/* Section 4D: Blog & Panduan Wisata */}
         <section
           id="blog"
-          className="scroll-mt-24 mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-14"
+          className="page-shell scroll-mt-24 py-14 md:py-20"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -1250,7 +1250,7 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="stagger-grid mt-7 grid gap-5 md:grid-cols-3">
+          <div className="stagger-grid mt-9 grid gap-7 md:grid-cols-3 lg:gap-8">
             {loading && localizedBlogs.length === 0
               ? [0, 1, 2].map((i) => (
                   <div
@@ -1320,8 +1320,8 @@ export default function HomePage() {
         </section>
 
         {/* Section 5: Editorial Numbered Guide (Clean 3-Step Flow) */}
-        <section className="border-t border-line bg-soft py-12 md:py-14">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <section className="border-t border-line bg-soft py-14 md:py-20">
+          <div className="page-shell">
             <div className="max-w-[65ch]">
               <h2
                 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
@@ -1334,7 +1334,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <ol className="mt-8 grid gap-8 md:grid-cols-3">
+            <ol className="mt-10 grid gap-10 md:grid-cols-3 lg:gap-14">
               <li className="border-l-4 border-line-brand pl-5">
                 <span className="text-2xl font-extrabold tabular-nums text-brand">
                   01

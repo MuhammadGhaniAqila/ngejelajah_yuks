@@ -94,8 +94,8 @@ function WahanaInner({
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        <section className="border-b border-line bg-soft py-9">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <section className="border-b border-line bg-soft py-10 md:py-12">
+          <div className="page-shell">
             <PageBreadcrumb current={copy.nav.mobileCatalog} />
             <h1
               className="text-3xl font-bold tracking-tight text-brand sm:text-4xl"
@@ -109,7 +109,7 @@ function WahanaInner({
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <section className="page-shell py-10 md:py-14">
           <search>
             <form
               onSubmit={(e) => e.preventDefault()}
@@ -284,7 +284,7 @@ function WahanaInner({
               </button>
             </div>
           ) : (
-            <div className="stagger-grid mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="stagger-grid mt-6 grid gap-7 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
               {filteredList.map((item) => {
                 const heightBlocked =
                   parsedHeight !== null &&
@@ -397,7 +397,7 @@ export default function WahanaPage() {
       fallback={
         <div className="flex min-h-dvh flex-col bg-canvas text-ink">
           <Navbar />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
+          <main className="page-shell flex-1 py-10 md:py-14">
             <div className="h-44 animate-pulse rounded-2xl bg-soft" />
           </main>
           <Footer />

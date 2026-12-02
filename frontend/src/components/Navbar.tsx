@@ -242,7 +242,7 @@ export function Navbar() {
 
   return (
     <header className="safe-header sticky top-0 z-40 bg-nav text-ink">
-      <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10">
+      <div className="page-shell flex items-center justify-between gap-4 py-3">
         {/* Left Zone: Brand Emblem + Outfit Wordmark */}
         <Link
           href="/"
@@ -257,7 +257,7 @@ export function Navbar() {
             className="h-9 w-9 shrink-0 rounded-full bg-white object-cover ring-1 ring-line"
           />
           <span
-            className="text-base font-extrabold tracking-[0.08em] uppercase sm:text-lg"
+            className="text-lg font-extrabold tracking-[-0.02em] sm:text-xl"
             style={{ fontFamily: "var(--font-logo)" }}
           >
             Jelajahin

@@ -145,8 +145,8 @@ function PesanContent() {
 
   return (
     <main id="main-content" tabIndex={-1} className="flex-1">
-      <section className="border-b border-line bg-soft py-9">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <section className="border-b border-line bg-soft py-10 md:py-12">
+        <div className="page-shell">
           <PageBreadcrumb current={copy.nav.bookTicket} />
           <h1
             className="text-3xl font-bold tracking-tight text-brand sm:text-4xl"
@@ -158,7 +158,7 @@ function PesanContent() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <section className="page-shell py-10 md:py-14">
         {issuedTicket ? (
           <div className="mx-auto max-w-xl">
             <div
@@ -279,7 +279,7 @@ function PesanContent() {
             {loading ? (
               <div className="h-80 animate-pulse rounded-2xl border border-line bg-soft" />
             ) : (
-              <div className="grid gap-6 lg:grid-cols-12">
+              <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
                 <form
                   onSubmit={handleCheckout}
                   className="space-y-6 lg:col-span-8"
@@ -653,7 +653,7 @@ export default function PesanPage() {
       <Navbar />
       <Suspense
         fallback={
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6">
+          <main className="page-shell flex-1 py-12">
             <div className="h-72 animate-pulse rounded-2xl bg-soft" />
           </main>
         }

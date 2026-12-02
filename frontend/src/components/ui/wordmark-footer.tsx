@@ -44,16 +44,16 @@ export function WordmarkFooter({
 
   return (
     <footer className="safe-footer relative mt-auto overflow-hidden border-t border-line bg-canvas text-ink-muted">
-      {/* Subtle blue ambient glow anchored near bottom wordmark */}
+      {/* Subtle full-width blue ambient glow anchored near bottom wordmark */}
       <div
         aria-hidden="true"
-        className="wordmark-blue-glow pointer-events-none absolute inset-x-0 bottom-0 h-56 sm:h-72"
+        className="wordmark-blue-glow pointer-events-none absolute inset-x-0 bottom-0 h-64 sm:h-80 lg:h-96"
       />
 
-      <div className="relative z-10 mx-auto max-w-6xl px-4 pt-12 pb-2 sm:px-6 md:pt-14">
-        <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
-          {/* Brand Summary + Live Status Line */}
-          <div className="lg:col-span-4">
+      <div className="page-shell relative z-10 pt-14 pb-4 md:pt-16">
+        <div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:justify-between lg:gap-16">
+          {/* Left Zone: Brand Summary + Live Status Line */}
+          <div className="max-w-md shrink-0">
             <Link
               href="/"
               className="inline-flex items-center gap-2.5 rounded-full transition-opacity hover:opacity-85"
@@ -61,25 +61,28 @@ export function WordmarkFooter({
               <Image
                 src={logoSrc}
                 alt=""
-                width={36}
-                height={36}
+                width={38}
+                height={38}
                 className="h-9 w-9 shrink-0 rounded-full bg-white object-cover ring-1 ring-line"
               />
               <span
-                className="text-xl font-extrabold tracking-[0.06em] text-brand uppercase"
+                className="text-2xl font-extrabold tracking-[-0.02em] text-brand"
                 style={{ fontFamily: "var(--font-logo)" }}
               >
                 {wordmark}
               </span>
             </Link>
 
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-ink-muted">
+            <p className="mt-4 text-sm leading-relaxed text-ink-muted">
               {description}
             </p>
 
-            {/* Status Line (Vilqor WordmarkFooter signature) */}
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-line bg-soft px-3.5 py-1.5 text-xs font-semibold text-ink">
-              <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+            {/* Status Line */}
+            <div className="mt-6 inline-flex items-center gap-2.5 rounded-full border border-line bg-soft px-4 py-2 text-xs font-semibold text-ink">
+              <span
+                className="relative flex h-2 w-2 shrink-0"
+                aria-hidden="true"
+              >
                 <span className="absolute inline-flex h-full w-full rounded-full bg-[#22C55E] opacity-75 motion-safe:animate-ping" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#16A34A]" />
               </span>
@@ -87,14 +90,14 @@ export function WordmarkFooter({
             </div>
           </div>
 
-          {/* Link Columns — Desktop Grid */}
-          <div className="hidden gap-8 sm:grid sm:grid-cols-3 lg:col-span-8">
+          {/* Right Zone: Spacious Spread Link Columns — Desktop Grid */}
+          <div className="hidden gap-10 sm:grid sm:grid-cols-3 md:gap-14 lg:gap-16 xl:gap-24 2xl:gap-28">
             {columns.map((col) => (
               <div key={col.title}>
                 <h2 className="text-xs font-bold tracking-wider text-ink uppercase">
                   {col.title}
                 </h2>
-                <ul className="mt-4 space-y-2.5 text-sm">
+                <ul className="mt-4 space-y-3 text-sm">
                   {col.links.map((item) => (
                     <li key={`${col.title}-${item.href}`}>
                       {item.external ? (
@@ -123,7 +126,7 @@ export function WordmarkFooter({
             ))}
           </div>
 
-          {/* Link Columns — Mobile Collapsible Accordion (folds neatly on phone) */}
+          {/* Link Columns — Mobile Collapsible Accordion */}
           <div className="divide-y divide-line border-y border-line sm:hidden">
             {columns.map((col) => {
               const isOpen = openCol === col.title;
@@ -181,26 +184,26 @@ export function WordmarkFooter({
         </div>
 
         {/* Bottom Meta / Address Strip */}
-        <div className="mt-10 flex flex-col gap-2 border-t border-line pt-5 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between md:mt-14">
           <p>{copyright}</p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
             <span>{address}</span>
             <span className="font-semibold text-brand">{careText}</span>
           </div>
         </div>
       </div>
 
-      {/* Signature Oversized Fading Blue Wordmark */}
+      {/* Signature Edge-to-Edge Oversized Fading Blue Wordmark */}
       <div
         aria-hidden="true"
-        className="relative z-10 mx-auto max-w-6xl overflow-hidden px-2 pt-3 select-none sm:px-4 md:pt-4"
+        className="relative z-10 w-full overflow-hidden px-3 pt-4 select-none sm:px-6 lg:px-10 md:pt-8"
       >
         <p
-          className="wordmark-blue-text -mb-2 text-center font-extrabold tracking-[-0.04em] whitespace-nowrap sm:-mb-5 md:-mb-7"
+          className="wordmark-blue-text -mb-3 w-full text-center font-extrabold tracking-[-0.035em] whitespace-nowrap sm:-mb-6 md:-mb-10 lg:-mb-14"
           style={{
             fontFamily: "var(--font-logo)",
-            fontSize: "clamp(4.4rem, 18vw, 14.5rem)",
-            lineHeight: 0.86,
+            fontSize: "clamp(4.5rem, 20.8vw, 28rem)",
+            lineHeight: 0.84,
           }}
         >
           {wordmark}
