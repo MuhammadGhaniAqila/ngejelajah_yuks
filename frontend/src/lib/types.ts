@@ -176,3 +176,17 @@ export interface AdminOverviewResponse {
   antrean_aktif_list: AdminAntreanItem[];
   kalender_kuota: KuotaHarian[];
 }
+
+export type LumiQuickLinkKey =
+  | "rides"
+  | "promos"
+  | "book"
+  | "tickets"
+  | "events"
+  | "venue"
+  | "fnb";
+
+export interface LumiSuggestedLink {
+  href: string;
+  key: LumiQuickLinkKey;
+}

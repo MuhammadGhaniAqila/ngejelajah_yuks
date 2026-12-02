@@ -1,57 +1,99 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, SendHorizontal, Sparkles, X } from "lucide-react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  ArrowUpRight,
+  RotateCcw,
+  SendHorizontal,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { getCopy } from "@/lib/i18n";
 import { useLang } from "@/lib/preferences";
+import type { LumiQuickLinkKey, LumiSuggestedLink } from "@/lib/types";
 
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
-  showQuickLinks?: boolean;
+  isError?: boolean;
+  suggestedLinks?: LumiSuggestedLink[];
 }
 
-function AiAgentMark({ className = "h-7 w-7" }: { className?: string }) {
+const LUMI_AVATAR_SRC = "/photos/lumi-agent.jpg";
+
+/**
+ * Safely renders inline **bold** segments without innerHTML.
+ */
+function renderInlineBold(text: string): ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold text-ink">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <Fragment key={idx}>{part}</Fragment>;
+  });
+}
+
+/**
+ * Safely formats multi-line assistant replies with paragraphs and bullet items.
+ */
+function FormattedReply({ text }: { text: string }) {
+  const lines = text.split(/\r?\n/);
+  const blocks: Array<
+    { type: "bullets"; items: string[] } | { type: "p"; text: string }
+  > = [];
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    const bulletMatch = line.match(/^(?:[-*•]|\d+\.)\s+(.+)$/);
+    if (bulletMatch) {
+      const prev = blocks[blocks.length - 1];
+      if (prev && prev.type === "bullets") {
+        prev.items.push(bulletMatch[1]);
+      } else {
+        blocks.push({ type: "bullets", items: [bulletMatch[1]] });
+      }
+    } else {
+      blocks.push({ type: "p", text: line });
+    }
+  }
+
   return (
-    <svg
-      viewBox="0 0 28 28"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      {/* Antenna */}
-      <path
-        d="M13 3.8V6.5"
-        stroke="#FFFFFF"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-      />
-      <circle cx="13" cy="2.9" r="1.45" fill="#FFB800" />
-      {/* Side ear accents */}
-      <rect x="2" y="11.6" width="2.2" height="4.6" rx="1.1" fill="#BAE6FD" />
-      <rect x="21.8" y="11.6" width="2.2" height="4.6" rx="1.1" fill="#BAE6FD" />
-      {/* Bot head body */}
-      <rect x="4" y="6.5" width="18" height="15" rx="5.5" fill="#FFFFFF" />
-      {/* Dark navy visor */}
-      <rect x="6.5" y="9.8" width="13" height="8.4" rx="3.4" fill="#0B2358" />
-      {/* Luminous AI eyes */}
-      <circle cx="10.4" cy="14" r="1.45" fill="#38BDF8" />
-      <circle cx="15.6" cy="14" r="1.45" fill="#38BDF8" />
-      {/* Jelajahin sunlit amber 4-point AI sparkle */}
-      <path
-        d="M22.4 2.4L23.45 5.35L26.4 6.4L23.45 7.45L22.4 10.4L21.35 7.45L18.4 6.4L21.35 5.35L22.4 2.4Z"
-        fill="#FFB800"
-      />
-    </svg>
+    <div className="space-y-2">
+      {blocks.map((block, bIdx) =>
+        block.type === "bullets" ? (
+          <ul key={bIdx} className="space-y-1 pl-4 list-disc marker:text-brand">
+            {block.items.map((item, iIdx) => (
+              <li key={iIdx}>{renderInlineBold(item)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p key={bIdx}>{renderInlineBold(block.text)}</p>
+        )
+      )}
+    </div>
   );
 }
 
 /**
- * Floating bottom-right AI Agent launcher + ready-to-connect assistant panel.
- * Replace the placeholder response inside `handleSend` with your AI Agent API
- * endpoint when ready.
+ * Floating bottom-right Lumi AI Agent launcher connected to /api/lumi (Gemini API).
  */
 export function AiAgentLauncher() {
   const lang = useLang();
@@ -61,12 +103,20 @@ export function AiAgentLauncher() {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const launcherBtnRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const msgCounterRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -102,28 +152,105 @@ export function AiAgentLauncher() {
   }, [open]);
 
   useEffect(() => {
-    if (open && messages.length > 0) {
+    if (open && (messages.length > 0 || isLoading)) {
       endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
     }
-  }, [open, messages]);
+  }, [open, messages, isLoading]);
 
-  function handleSend(rawText: string) {
+  function handleReset() {
+    abortRef.current?.abort();
+    setMessages([]);
+    setIsLoading(false);
+    setDraft("");
+    inputRef.current?.focus();
+  }
+
+  async function handleSend(rawText: string) {
     const cleaned = rawText.trim();
-    if (!cleaned) return;
+    if (!cleaned || isLoading) return;
 
     const seq = ++msgCounterRef.current;
-    // TODO: Connect your AI Agent endpoint here (e.g., POST /api/ai-agent)
+    const historySnapshot = messages
+      .filter((m) => !m.isError)
+      .slice(-10)
+      .map((m) => ({ role: m.role, text: m.text }));
+
     setMessages((prev) => [
       ...prev,
       { id: `u-${seq}`, role: "user", text: cleaned },
-      {
-        id: `a-${seq}`,
-        role: "assistant",
-        text: t.placeholderReply,
-        showQuickLinks: true,
-      },
     ]);
     setDraft("");
+    setIsLoading(true);
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const res = await fetch("/api/lumi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: cleaned,
+          history: historySnapshot,
+          lang,
+        }),
+        signal: controller.signal,
+      });
+
+      const data = (await res.json().catch(() => null)) as {
+        reply?: string;
+        error?: string;
+        suggestedLinks?: LumiSuggestedLink[];
+      } | null;
+
+      if (!res.ok || !data?.reply) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `err-${seq}`,
+            role: "assistant",
+            text: data?.error || t.networkErr,
+            isError: true,
+          },
+        ]);
+        return;
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${seq}`,
+          role: "assistant",
+          text: data.reply!,
+          suggestedLinks: Array.isArray(data.suggestedLinks)
+            ? data.suggestedLinks
+            : undefined,
+        },
+      ]);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${seq}`,
+          role: "assistant",
+          text: t.networkErr,
+          isError: true,
+        },
+      ]);
+    } finally {
+      if (abortRef.current === controller) {
+        setIsLoading(false);
+        window.requestAnimationFrame(() => inputRef.current?.focus());
+      }
+    }
+  }
+
+  function getLinkLabel(key: LumiQuickLinkKey): string {
+    return t.quickLinks[key];
   }
 
   return (
@@ -136,13 +263,19 @@ export function AiAgentLauncher() {
           id={panelId}
           role="dialog"
           aria-label={t.title}
-          className="ai-panel-enter flex w-[calc(100vw-2.5rem)] max-w-[380px] flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-2xl"
+          className="ai-panel-enter flex w-[calc(100vw-2.5rem)] max-w-[390px] flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-2xl"
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#002678] via-[#0033A0] to-[#1D54CC] px-5 py-4 text-white">
+          <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#002678] via-[#0033A0] to-[#1D54CC] px-5 py-4 text-white">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/12 ring-1 ring-white/25">
-                <AiAgentMark className="h-6 w-6" />
+              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-[#ccf2f8] ring-2 ring-white/75">
+                <Image
+                  src={LUMI_AVATAR_SRC}
+                  alt=""
+                  width={44}
+                  height={44}
+                  className="h-full w-full scale-[1.16] object-cover object-center"
+                />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -152,8 +285,11 @@ export function AiAgentLauncher() {
                   >
                     {t.title}
                   </h2>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-[#FDE68A]">
-                    <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#BBF7D0]">
+                    <span
+                      className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]"
+                      aria-hidden="true"
+                    />
                     {t.statusBadge}
                   </span>
                 </div>
@@ -161,21 +297,34 @@ export function AiAgentLauncher() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                launcherBtnRef.current?.focus();
-              }}
-              aria-label={t.closeLabel}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/12 text-white transition-colors hover:bg-white/22"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {messages.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  aria-label={t.resetLabel}
+                  title={t.resetLabel}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white transition-colors hover:bg-white/22"
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  launcherBtnRef.current?.focus();
+                }}
+                aria-label={t.closeLabel}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white transition-colors hover:bg-white/22"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           {/* Conversation Body */}
-          <div className="flex max-h-[340px] flex-col gap-3 overflow-y-auto bg-soft px-4 py-4">
+          <div className="flex max-h-[360px] flex-col gap-3 overflow-y-auto bg-soft px-4 py-4">
             {/* Welcome Bubble */}
             <div className="max-w-[92%] rounded-2xl rounded-tl-md border border-line bg-card px-4 py-3 text-xs leading-relaxed text-ink shadow-xs sm:text-sm">
               {t.welcome}
@@ -192,8 +341,9 @@ export function AiAgentLauncher() {
                     <button
                       key={prompt}
                       type="button"
-                      onClick={() => handleSend(prompt)}
-                      className="btn-press rounded-full border border-line bg-card px-3.5 py-1.5 text-left text-xs font-semibold text-brand transition-colors hover:border-line-brand hover:bg-sky"
+                      disabled={isLoading}
+                      onClick={() => void handleSend(prompt)}
+                      className="btn-press rounded-full border border-line bg-card px-3.5 py-1.5 text-left text-xs font-semibold text-brand transition-colors hover:border-line-brand hover:bg-sky disabled:opacity-50"
                     >
                       {prompt}
                     </button>
@@ -202,7 +352,7 @@ export function AiAgentLauncher() {
               </div>
             ) : null}
 
-            {/* User & Placeholder Assistant Messages */}
+            {/* User & Live Lumi Messages */}
             {messages.map((msg) => (
               <div
                 key={msg.id}
@@ -214,42 +364,58 @@ export function AiAgentLauncher() {
                   className={
                     msg.role === "user"
                       ? "max-w-[85%] rounded-2xl rounded-tr-md bg-jelajahin-blue px-4 py-2.5 text-xs leading-relaxed font-medium text-white sm:text-sm"
-                      : "max-w-[92%] rounded-2xl rounded-tl-md border border-line bg-card px-4 py-3 text-xs leading-relaxed text-ink shadow-xs sm:text-sm"
+                      : msg.isError
+                        ? "badge-red max-w-[92%] rounded-2xl rounded-tl-md border px-4 py-3 text-xs leading-relaxed sm:text-sm"
+                        : "max-w-[92%] rounded-2xl rounded-tl-md border border-line bg-card px-4 py-3 text-xs leading-relaxed text-ink shadow-xs sm:text-sm"
                   }
                 >
-                  {msg.text}
+                  {msg.role === "assistant" && !msg.isError ? (
+                    <FormattedReply text={msg.text} />
+                  ) : (
+                    msg.text
+                  )}
                 </div>
 
-                {msg.showQuickLinks ? (
+                {msg.suggestedLinks && msg.suggestedLinks.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
-                    <Link
-                      href="/wahana"
-                      onClick={() => setOpen(false)}
-                      className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-brand hover:border-line-brand hover:bg-sky"
-                    >
-                      {t.quickLinks.rides}
-                      <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                    </Link>
-                    <Link
-                      href="/promo"
-                      onClick={() => setOpen(false)}
-                      className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-brand hover:border-line-brand hover:bg-sky"
-                    >
-                      {t.quickLinks.promos}
-                      <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                    </Link>
-                    <Link
-                      href="/tiket-saya"
-                      onClick={() => setOpen(false)}
-                      className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-brand hover:border-line-brand hover:bg-sky"
-                    >
-                      {t.quickLinks.tickets}
-                      <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                    </Link>
+                    {msg.suggestedLinks.map((link) => (
+                      <Link
+                        key={`${msg.id}-${link.href}`}
+                        href={link.href}
+                        onClick={() => setOpen(false)}
+                        className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-brand transition-colors hover:border-line-brand hover:bg-sky"
+                      >
+                        {getLinkLabel(link.key)}
+                        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                      </Link>
+                    ))}
                   </div>
                 ) : null}
               </div>
             ))}
+
+            {/* Typing Indicator */}
+            {isLoading ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="inline-flex max-w-[80%] items-center gap-2.5 self-start rounded-2xl rounded-tl-md border border-line bg-card px-4 py-2.5 text-xs font-medium text-ink-muted shadow-xs"
+              >
+                <span className="inline-flex items-center gap-1" aria-hidden="true">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand motion-safe:animate-bounce" />
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-brand motion-safe:animate-bounce"
+                    style={{ animationDelay: "120ms" }}
+                  />
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-brand motion-safe:animate-bounce"
+                    style={{ animationDelay: "240ms" }}
+                  />
+                </span>
+                <span>{t.typingText}</span>
+              </div>
+            ) : null}
+
             <div ref={endRef} />
           </div>
 
@@ -257,7 +423,7 @@ export function AiAgentLauncher() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              handleSend(draft);
+              void handleSend(draft);
             }}
             className="flex items-center gap-2 border-t border-line bg-card p-3"
           >
@@ -266,13 +432,14 @@ export function AiAgentLauncher() {
               type="text"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
+              disabled={isLoading}
               placeholder={t.inputPlaceholder}
               aria-label={t.inputPlaceholder}
-              className="min-h-[42px] min-w-0 flex-1 rounded-full border border-line-input bg-surface-input px-4 text-sm text-ink placeholder:text-ink-muted focus:border-line-brand focus:outline-none"
+              className="min-h-[42px] min-w-0 flex-1 rounded-full border border-line-input bg-surface-input px-4 text-sm text-ink placeholder:text-ink-muted focus:border-line-brand focus:outline-none disabled:opacity-65"
             />
             <button
               type="submit"
-              disabled={!draft.trim()}
+              disabled={!draft.trim() || isLoading}
               aria-label={t.sendLabel}
               className="btn-press inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-jelajahin-blue text-white transition-opacity hover:bg-[var(--brand-solid-hover)] disabled:cursor-not-allowed disabled:opacity-45"
             >
@@ -287,49 +454,54 @@ export function AiAgentLauncher() {
         {!open ? (
           <span
             aria-hidden="true"
-            className="pointer-events-none hidden translate-x-1 rounded-full border border-line bg-card/95 px-3.5 py-1.5 text-xs font-bold text-ink opacity-0 shadow-md backdrop-blur-md transition-all duration-200 sm:inline-flex sm:items-center sm:gap-1.5 group-hover:translate-x-0 group-hover:opacity-100"
+            className="pointer-events-none hidden translate-x-1 rounded-full border border-line bg-card/95 px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-ink opacity-0 shadow-md backdrop-blur-md transition-all duration-200 sm:inline-flex sm:items-center sm:gap-1.5 group-hover:translate-x-0 group-hover:opacity-100"
           >
             <Sparkles
-              className="h-3.5 w-3.5 text-[#FFB800]"
+              className="h-3.5 w-3.5 shrink-0 text-[#FFB800]"
               aria-hidden="true"
             />
             {t.tooltip}
           </span>
         ) : null}
 
-        <button
-          ref={launcherBtnRef}
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
-          aria-label={open ? t.closeLabel : t.openLabel}
-          title={open ? t.closeLabel : t.tooltip}
-          className="ai-fab-btn relative inline-flex h-14 w-14 items-center justify-center rounded-full text-white"
-        >
-          {/* Online readiness dot */}
+        <div className="relative">
+          <button
+            ref={launcherBtnRef}
+            type="button"
+            onClick={() => setOpen((prev) => !prev)}
+            aria-expanded={open}
+            aria-controls={open ? panelId : undefined}
+            aria-label={open ? t.closeLabel : t.openLabel}
+            title={open ? t.closeLabel : t.tooltip}
+            className="ai-fab-btn relative inline-flex h-14 w-14 items-center justify-center overflow-hidden rounded-full text-white ring-2 ring-white/85 sm:h-15 sm:w-15"
+          >
+            {open ? (
+              <X
+                className="h-6 w-6 transition-transform duration-200"
+                aria-hidden="true"
+              />
+            ) : (
+              <Image
+                src={LUMI_AVATAR_SRC}
+                alt=""
+                width={64}
+                height={64}
+                priority
+                className="h-full w-full scale-[1.16] object-cover object-center transition-transform duration-300 group-hover:scale-[1.22]"
+              />
+            )}
+          </button>
+
+          {/* Online readiness dot anchored cleanly outside clipped image */}
           {!open ? (
             <span
               aria-hidden="true"
-              className="absolute top-0.5 right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-canvas"
+              className="pointer-events-none absolute top-0 right-0 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-canvas shadow-xs"
             >
               <span className="h-2.5 w-2.5 rounded-full bg-[#22C55E]" />
             </span>
           ) : null}
-
-          <span
-            aria-hidden="true"
-            className={`transition-all duration-200 ${
-              open ? "scale-95 rotate-90" : "scale-100 rotate-0"
-            }`}
-          >
-            {open ? (
-              <X className="h-6 w-6" />
-            ) : (
-              <AiAgentMark className="h-7 w-7" />
-            )}
-          </span>
-        </button>
+        </div>
       </div>
     </div>
   );
