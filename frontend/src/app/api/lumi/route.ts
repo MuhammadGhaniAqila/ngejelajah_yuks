@@ -42,10 +42,15 @@ interface ParkContextData {
 }
 
 const DEFAULT_MODELS = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
+  "gemini-flash-lite-latest",
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-flash-latest",
 ];
+
+const CONTEXT_CACHE_TTL_MS = 60_000;
+let cachedContext: ParkContextData | null = null;
+let cachedContextAt = 0;
 
 function getDemoParkContext(): ParkContextData {
   return {
@@ -64,24 +69,29 @@ async function loadParkContext(): Promise<ParkContextData> {
     return getDemoParkContext();
   }
 
+  const now = Date.now();
+  if (cachedContext && now - cachedContextAt < CONTEXT_CACHE_TTL_MS) {
+    return cachedContext;
+  }
+
   const baseUrl =
     process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 2500);
+  const timeout = setTimeout(() => controller.abort(), 3000);
 
   try {
-    const res = await fetch(`${baseUrl.replace(/\/$/, "")}/portal/home`, {
+    const res = await fetch(`${baseUrl.replace(/\/$/, "")}/portal-home`, {
       headers: { Accept: "application/json" },
       cache: "no-store",
       signal: controller.signal,
     });
-    if (!res.ok) return getDemoParkContext();
+    if (!res.ok) return cachedContext ?? getDemoParkContext();
     const payload = await res.json().catch(() => null);
     const data = payload?.data ?? payload;
     if (!data || !Array.isArray(data.wahana)) {
-      return getDemoParkContext();
+      return cachedContext ?? getDemoParkContext();
     }
-    return {
+    const fresh: ParkContextData = {
       kawasan: data.kawasan ?? getDemoKawasanInfo(),
       paket_tiket: Array.isArray(data.paket_tiket)
         ? data.paket_tiket
@@ -92,8 +102,11 @@ async function loadParkContext(): Promise<ParkContextData> {
       venue: Array.isArray(data.venue) ? data.venue : DEMO_VENUE_LIST,
       kuliner: Array.isArray(data.kuliner) ? data.kuliner : DEMO_FNB_LIST,
     };
+    cachedContext = fresh;
+    cachedContextAt = now;
+    return fresh;
   } catch {
-    return getDemoParkContext();
+    return cachedContext ?? getDemoParkContext();
   } finally {
     clearTimeout(timeout);
   }
@@ -309,6 +322,8 @@ export async function POST(req: Request) {
   let lastErrorMsg = "";
 
   for (const model of modelsToTry) {
+    const reqController = new AbortController();
+    const reqTimeout = setTimeout(() => reqController.abort(), 10_000);
     try {
       const geminiRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -325,9 +340,10 @@ export async function POST(req: Request) {
             contents,
             generationConfig: {
               temperature: 0.65,
-              maxOutputTokens: 700,
+              maxOutputTokens: 520,
             },
           }),
+          signal: reqController.signal,
         }
       );
 
@@ -353,8 +369,13 @@ export async function POST(req: Request) {
       lastStatus = geminiRes.status;
       lastErrorMsg = payload?.error?.message || "";
 
-      // Retry next model only if model isn't available or quota hit on this model
-      if (geminiRes.status === 404 || geminiRes.status === 429) {
+      // Retry next model if deprecated, rate-limited, or temporarily overloaded
+      if (
+        geminiRes.status === 404 ||
+        geminiRes.status === 429 ||
+        geminiRes.status === 500 ||
+        geminiRes.status === 503
+      ) {
         continue;
       }
 
@@ -375,19 +396,21 @@ export async function POST(req: Request) {
         );
       }
     } catch {
-      lastStatus = 502;
+      lastStatus = 503;
+    } finally {
+      clearTimeout(reqTimeout);
     }
   }
 
-  if (lastStatus === 429) {
+  if (lastStatus === 429 || lastStatus === 503) {
     return NextResponse.json(
       {
         error:
           lang === "en"
-            ? "Lumi is receiving too many requests right now. Please try again in a few seconds."
-            : "Kuota permintaan Gemini sedang penuh sesaat. Coba kirim lagi beberapa detik lagi ya.",
+            ? "Gemini AI is experiencing high traffic right now. Please try again in a few seconds."
+            : "Server AI Gemini sedang ramai sesaat. Coba kirim lagi beberapa detik lagi ya.",
       },
-      { status: 429 }
+      { status: lastStatus }
     );
   }
 

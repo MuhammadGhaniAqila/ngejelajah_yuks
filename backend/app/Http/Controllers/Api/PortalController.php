@@ -14,40 +14,40 @@ use App\Models\Wahana;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class PortalController extends Controller
 {
     public function home(): JsonResponse
     {
         $today = Carbon::today()->format('Y-m-d');
-        $hariIni = KuotaHarian::firstOrCreate(
-            ['tanggal' => $today],
-            [
-                'kuota_maksimal' => 5000,
-                'kuota_terpakai' => 0,
-                'status_kawasan' => 'Buka',
-            ]
-        );
+        $data = Cache::store('file')->remember("portal_home_{$today}", 10, function () use ($today) {
+            $hariIni = KuotaHarian::firstOrCreate(
+                ['tanggal' => $today],
+                [
+                    'kuota_maksimal' => 5000,
+                    'kuota_terpakai' => 0,
+                    'status_kawasan' => 'Buka',
+                ]
+            );
 
-        $kalender = KuotaHarian::whereDate('tanggal', '>=', $today)
-            ->orderBy('tanggal')
-            ->limit(14)
-            ->get()
-            ->map(fn (KuotaHarian $k) => $k->toApiArray())
-            ->values();
+            $kalender = KuotaHarian::whereDate('tanggal', '>=', $today)
+                ->orderBy('tanggal')
+                ->limit(14)
+                ->get()
+                ->map(fn (KuotaHarian $k) => $k->toApiArray())
+                ->values();
 
-        $wahana = Wahana::query()
-            ->withCount([
-                'antreanVirtuals as jumlah_antrean_aktif' => function ($q) {
-                    $q->whereIn('status_antrean', ['Menunggu', 'Dipanggil']);
-                },
-            ])
-            ->orderBy('id')
-            ->get();
+            $wahana = Wahana::query()
+                ->withCount([
+                    'antreanVirtuals as jumlah_antrean_aktif' => function ($q) {
+                        $q->whereIn('status_antrean', ['Menunggu', 'Dipanggil']);
+                    },
+                ])
+                ->orderBy('id')
+                ->get();
 
-        return response()->json([
-            'success' => true,
-            'data' => [
+            return [
                 'kawasan' => [
                     'nama_kawasan' => 'Jelajahin Theme Park',
                     'jam_buka' => '09:00',
@@ -66,7 +66,12 @@ class PortalController extends Controller
                     ->get()
                     ->map(fn (BlogPost $post) => $post->toApiArray())
                     ->values(),
-            ],
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'data' => $data,
         ]);
     }
 
