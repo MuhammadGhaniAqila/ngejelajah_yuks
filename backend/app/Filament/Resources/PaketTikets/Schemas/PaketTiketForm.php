@@ -26,8 +26,10 @@ class PaketTiketForm
                     ->numeric()
                     ->default(2),
                 Toggle::make('is_bundle')
+                    ->default(false)
                     ->required(),
                 Toggle::make('is_active')
+                    ->default(true)
                     ->required(),
             ]);
     }

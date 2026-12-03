@@ -21,9 +21,12 @@
 
 /* Full-height crisp collapsible sidebar */
 .fi-sidebar {
+    --jlj-sidebar-duration: 280ms;
+    --jlj-sidebar-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
     background-color: #ffffff !important;
     border-inline-end: 1px solid #e2eef8;
-    transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transition: transform var(--jlj-sidebar-duration) var(--jlj-sidebar-ease) !important;
 }
 
 .dark .fi-sidebar {
@@ -31,41 +34,117 @@
     border-inline-end: 1px solid #1e2f4f;
 }
 
+.fi-body-has-sidebar-collapsible-on-desktop .fi-main-ctn {
+    transition: opacity 150ms ease !important;
+}
+
+.fi-sidebar-header-ctn {
+    position: relative;
+}
+
 .fi-sidebar-header {
-    height: auto !important;
-    min-height: 3.75rem;
-    padding: 0.65rem 0.9rem !important;
+    position: relative;
+    height: 4rem !important;
+    min-height: 4rem !important;
+    padding: 0 18.5px !important;
     border-bottom: 1px solid #eaf2fa;
-    justify-content: space-between !important;
-    gap: 0.5rem;
+    justify-content: flex-start !important;
+    gap: 0 !important;
+}
+
+.fi-sidebar-header-logo-ctn {
+    min-width: 0;
+    overflow: hidden;
+    padding: 2px;
+    margin: -2px;
+}
+
+.fi-sidebar-header-logo-ctn > a {
+    display: block;
+    min-width: 0;
+    width: 100%;
 }
 
 .fi-sidebar-header .fi-logo {
     margin-inline-start: 0 !important;
     height: auto !important;
+    display: flex;
+    align-items: center;
+}
+
+.jlj-brand-text {
+    white-space: nowrap;
+    overflow: hidden;
+    will-change: opacity, transform;
 }
 
 .dark .fi-sidebar-header {
     border-bottom-color: #1e2f4f;
 }
 
-/* Hide Filament's raw top collapse icons on desktop; use our Lumi toggle button right beside the logo */
-@media (min-width: 1024px) {
-    .fi-sidebar-open-collapse-sidebar-btn,
-    .fi-sidebar-close-collapse-sidebar-btn {
-        display: none !important;
-    }
+/* Floating border-rail sidebar collapse toggle on desktop */
+.jlj-sidebar-toggle-wrap {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: -14px;
+    transform: translateY(-50%);
+    z-index: 30;
+}
 
-    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-header {
-        justify-content: center !important;
-        padding-inline: 0.5rem !important;
-    }
+.jlj-sidebar-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.75rem;
+    width: 1.75rem;
+    border-radius: 9999px;
+    border: 1px solid #d5e6f7;
+    background-color: #ffffff;
+    color: #475569;
+    box-shadow:
+        0 2px 8px -1px rgba(15, 35, 71, 0.1),
+        0 1px 2px rgba(14, 165, 233, 0.08);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        box-shadow 160ms ease,
+        transform 140ms ease;
+}
+
+.jlj-sidebar-toggle-btn:hover {
+    background-color: #f0f9ff;
+    border-color: #38bdf8;
+    color: #0284c7;
+    box-shadow: 0 4px 12px -2px rgba(14, 165, 233, 0.28);
+}
+
+.jlj-sidebar-toggle-btn:active {
+    transform: scale(0.92);
+}
+
+.dark .jlj-sidebar-toggle-btn {
+    background-color: #131f36;
+    border-color: #273c63;
+    color: #cbd5e1;
+    box-shadow: 0 4px 12px rgba(2, 6, 23, 0.5);
+}
+
+.dark .jlj-sidebar-toggle-btn:hover {
+    background-color: #1b2e50;
+    border-color: #38bdf8;
+    color: #7dd3fc;
+}
+
+.jlj-sidebar-toggle-icon {
+    transition: transform var(--jlj-sidebar-duration) var(--jlj-sidebar-ease);
 }
 
 /* Compact, single-screen sidebar spacing without unnecessary scrollbars */
 .fi-sidebar-nav {
-    padding: 0.7rem 0.75rem !important;
+    padding: 0.7rem 0.875rem !important;
     gap: 0.6rem !important;
+    overflow-x: hidden !important;
     scrollbar-gutter: auto !important;
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -77,12 +156,14 @@
 
 .fi-sidebar-nav-groups {
     margin-inline: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
     gap: 0.6rem !important;
 }
 
 /* Section group divider & crisp uppercase label */
 .fi-sidebar-group {
-    gap: 0.15rem !important;
+    gap: 0 !important;
 }
 
 .fi-sidebar-group + .fi-sidebar-group {
@@ -95,7 +176,8 @@
 }
 
 .fi-sidebar-group-btn {
-    padding: 0.15rem 0.6rem !important;
+    padding: 0.15rem 0.90625rem !important;
+    margin-bottom: 0.18rem;
 }
 
 .fi-sidebar-group-items {
@@ -115,11 +197,14 @@
     color: #64748b !important;
 }
 
-/* Navigation item buttons */
+/* Navigation item buttons: fixed icon axis so icons never shift horizontally */
 .fi-sidebar-item-btn {
+    justify-content: flex-start !important;
     border-radius: 0.65rem !important;
-    padding: 0.42rem 0.7rem !important;
-    gap: 0.7rem !important;
+    padding: 0.44rem 0.75rem 0.44rem 0.90625rem !important;
+    gap: 0.75rem !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
     transition:
         background-color 160ms ease,
         color 160ms ease,
@@ -130,6 +215,7 @@
     color: #64748b !important;
     width: 1.125rem;
     height: 1.125rem;
+    flex-shrink: 0;
 }
 
 .dark .fi-sidebar-item-btn > .fi-icon {
@@ -140,10 +226,169 @@
     font-size: 0.845rem !important;
     font-weight: 500 !important;
     color: #334155 !important;
+    text-overflow: clip !important;
 }
 
 .dark .fi-sidebar-item-label {
     color: #cbd5e1 !important;
+}
+
+/* Smooth, zero-jank desktop collapsible sidebar architecture */
+@media (min-width: 1024px) {
+    .fi-sidebar-open-collapse-sidebar-btn,
+    .fi-sidebar-close-collapse-sidebar-btn {
+        display: none !important;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar {
+        z-index: 25;
+        will-change: width;
+        transition: width var(--jlj-sidebar-duration) var(--jlj-sidebar-ease) !important;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar-header-ctn {
+        overflow: visible !important;
+    }
+
+    /* Keep circular Jelajahin logo visible and rock-solid at the same X coordinate */
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar-header-logo-ctn {
+        display: flex !important;
+        align-items: center;
+        flex: 1 1 auto;
+    }
+
+    /* Neutralize Filament's collapsed max-w-10/px-0 rules that cause horizontal icon teleport */
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav {
+        padding: 0.7rem 0.875rem !important;
+        scrollbar-gutter: auto !important;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav-groups {
+        margin-inline: 0 !important;
+        max-width: none !important;
+        width: 100% !important;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-btn {
+        padding: 0.44rem 0.75rem 0.44rem 0.90625rem !important;
+    }
+
+    /* Smooth 180deg chevron rotation on toggle */
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .jlj-sidebar-toggle-icon {
+        transform: rotate(180deg);
+    }
+
+    /* Brand text: fade & slide cleanly while sidebar width animates */
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar.fi-sidebar-open .jlj-brand-text {
+        opacity: 1 !important;
+        transform: translateX(0);
+        pointer-events: auto;
+        transition:
+            opacity 180ms var(--jlj-sidebar-ease) 70ms,
+            transform 220ms var(--jlj-sidebar-ease) 55ms;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .jlj-brand-text {
+        opacity: 0 !important;
+        transform: translateX(-8px);
+        pointer-events: none;
+        transition:
+            opacity 95ms ease,
+            transform 115ms ease;
+    }
+
+    /* Keep item labels & badges mounted on desktop so CSS controls smooth fade instead of abrupt x-show */
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar-item-label {
+        display: block !important;
+        flex: 1 0 auto !important;
+        min-width: 0;
+        will-change: opacity, transform;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar-item-badge-ctn {
+        display: inline-flex !important;
+        align-items: center;
+        flex-shrink: 0;
+        will-change: opacity, transform;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar.fi-sidebar-open .fi-sidebar-item-label,
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar.fi-sidebar-open .fi-sidebar-item-badge-ctn {
+        opacity: 1 !important;
+        transform: translateX(0);
+        pointer-events: auto;
+        transition:
+            opacity 180ms var(--jlj-sidebar-ease) 65ms,
+            transform 220ms var(--jlj-sidebar-ease) 50ms !important;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-label,
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-item-badge-ctn {
+        opacity: 0 !important;
+        transform: translateX(-6px);
+        pointer-events: none;
+        transition:
+            opacity 90ms ease,
+            transform 110ms ease !important;
+    }
+
+    /* Group headings: collapse height & opacity in lockstep with width so icons never jump vertically */
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar-group-btn {
+        display: flex !important;
+        align-items: center;
+        overflow: hidden;
+        white-space: nowrap;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar.fi-sidebar-open .fi-sidebar-group-btn {
+        max-height: 1.9rem;
+        padding-top: 0.15rem !important;
+        padding-bottom: 0.15rem !important;
+        margin-bottom: 0.18rem;
+        opacity: 1 !important;
+        transform: translateX(0);
+        visibility: visible;
+        pointer-events: auto;
+        transition:
+            max-height var(--jlj-sidebar-duration) var(--jlj-sidebar-ease),
+            padding-top var(--jlj-sidebar-duration) var(--jlj-sidebar-ease),
+            padding-bottom var(--jlj-sidebar-duration) var(--jlj-sidebar-ease),
+            margin-bottom var(--jlj-sidebar-duration) var(--jlj-sidebar-ease),
+            opacity 180ms var(--jlj-sidebar-ease) 70ms,
+            transform 210ms var(--jlj-sidebar-ease) 55ms,
+            visibility 0s linear 0s !important;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-group-btn {
+        max-height: 0;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        margin-bottom: 0;
+        opacity: 0 !important;
+        transform: translateX(-6px);
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+            max-height var(--jlj-sidebar-duration) var(--jlj-sidebar-ease),
+            padding-top var(--jlj-sidebar-duration) var(--jlj-sidebar-ease),
+            padding-bottom var(--jlj-sidebar-duration) var(--jlj-sidebar-ease),
+            margin-bottom var(--jlj-sidebar-duration) var(--jlj-sidebar-ease),
+            opacity 90ms ease,
+            transform 110ms ease,
+            visibility 0s linear var(--jlj-sidebar-duration) !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-sidebar,
+    .jlj-sidebar-toggle-icon,
+    .jlj-brand-text,
+    .fi-sidebar-item-label,
+    .fi-sidebar-item-badge-ctn,
+    .fi-sidebar-group-btn {
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+    }
 }
 
 .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover {

@@ -34,10 +34,12 @@ class ReservasiTiketForm
                     ->required()
                     ->default('QRIS Instan'),
                 TextInput::make('kode_booking')
-                    ->required(),
+                    ->required()
+                    ->unique(ignoreRecord: true),
                 TextInput::make('qr_token')
                     ->label('QR Token')
-                    ->required(),
+                    ->required()
+                    ->unique(ignoreRecord: true),
                 Select::make('status_pembayaran')
                     ->options([
                         'Menunggu' => 'Menunggu',

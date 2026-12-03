@@ -14,7 +14,8 @@ class KuotaHarianForm
         return $schema
             ->components([
                 DatePicker::make('tanggal')
-                    ->required(),
+                    ->required()
+                    ->unique(ignoreRecord: true),
                 TextInput::make('kuota_maksimal')
                     ->required()
                     ->numeric()
