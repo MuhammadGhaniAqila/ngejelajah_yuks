@@ -80,24 +80,28 @@ class AntreanVirtualController extends Controller
         }
 
         $antrean = DB::transaction(function () use ($user, $wahana, $reservasiAktif) {
-            $waitingCount = AntreanVirtual::where('wahana_id', $wahana->id)
-                ->whereIn('status_antrean', ['Menunggu', 'Dipanggil'])
+            // Lock parent ride row so PostgreSQL serializes concurrent claims without FOR UPDATE on COUNT(*)
+            $lockedWahana = Wahana::whereKey($wahana->id)
                 ->lockForUpdate()
+                ->firstOrFail();
+
+            $waitingCount = AntreanVirtual::where('wahana_id', $lockedWahana->id)
+                ->whereIn('status_antrean', ['Menunggu', 'Dipanggil'])
                 ->count();
 
-            $totalCountToday = AntreanVirtual::where('wahana_id', $wahana->id)->count();
-            $prefix = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $wahana->nama_wahana), 0, 1) ?: 'W');
+            $totalCountToday = AntreanVirtual::where('wahana_id', $lockedWahana->id)->count();
+            $prefix = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $lockedWahana->nama_wahana), 0, 1) ?: 'W');
             $nomorAntrean = sprintf('#%s-%03d', $prefix, $totalCountToday + 1);
 
-            $kapasitas = max(1, $wahana->kapasitas_kloter);
+            $kapasitas = max(1, $lockedWahana->kapasitas_kloter);
             $offsetKloter = (int) floor($waitingCount / $kapasitas) + 1;
-            $nomorKloter = $wahana->kloter_berjalan + $offsetKloter;
-            $estimasiTunggu = max($wahana->durasi_menit, $offsetKloter * $wahana->durasi_menit);
+            $nomorKloter = $lockedWahana->kloter_berjalan + $offsetKloter;
+            $estimasiTunggu = max($lockedWahana->durasi_menit, $offsetKloter * $lockedWahana->durasi_menit);
 
             $created = AntreanVirtual::create([
                 'user_id' => $user->id,
                 'reservasi_id' => $reservasiAktif->id,
-                'wahana_id' => $wahana->id,
+                'wahana_id' => $lockedWahana->id,
                 'nomor_antrean' => $nomorAntrean,
                 'nomor_kloter' => $nomorKloter,
                 'estimasi_tunggu_menit' => $estimasiTunggu,
@@ -105,7 +109,7 @@ class AntreanVirtualController extends Controller
                 'waktu_daftar' => now(),
             ]);
 
-            $wahana->syncCrowdMeter();
+            $lockedWahana->syncCrowdMeter();
 
             return $created;
         });

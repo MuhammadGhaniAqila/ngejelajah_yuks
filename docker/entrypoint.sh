@@ -21,7 +21,9 @@ export LOG_CHANNEL="${LOG_CHANNEL:-stderr}"
 mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache
 chown -R www-data:www-data storage bootstrap/cache
 
-php artisan optimize:clear || true
+php artisan config:clear || true
+php artisan route:clear || true
+php artisan view:clear || true
 php artisan storage:link || true
 
 # 2. Wait for database readiness before migrations
