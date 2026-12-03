@@ -56,10 +56,7 @@ export function Footer() {
       wordmark="Jelajahin"
       logoSrc="/photos/logo-jelajahin.jpg"
       description={t.desc}
-      statusText={t.statusLive}
       columns={columns}
-      address={t.address}
-      careText={t.care}
       copyright={t.copyright}
     />
   );

@@ -21,10 +21,7 @@ interface WordmarkFooterProps {
   wordmark: string;
   logoSrc: string;
   description: string;
-  statusText: string;
   columns: WordmarkFooterColumn[];
-  address: string;
-  careText: string;
   copyright: string;
 }
 
@@ -32,10 +29,7 @@ export function WordmarkFooter({
   wordmark,
   logoSrc,
   description,
-  statusText,
   columns,
-  address,
-  careText,
   copyright,
 }: WordmarkFooterProps) {
   const [openCol, setOpenCol] = useState<string | null>(
@@ -76,18 +70,6 @@ export function WordmarkFooter({
             <p className="mt-4 text-sm leading-relaxed text-ink-muted">
               {description}
             </p>
-
-            {/* Status Line */}
-            <div className="mt-6 inline-flex items-center gap-2.5 rounded-full border border-line bg-soft px-4 py-2 text-xs font-semibold text-ink">
-              <span
-                className="relative flex h-2 w-2 shrink-0"
-                aria-hidden="true"
-              >
-                <span className="absolute inline-flex h-full w-full rounded-full bg-[#22C55E] opacity-75 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#16A34A]" />
-              </span>
-              <span>{statusText}</span>
-            </div>
           </div>
 
           {/* Right Zone: Spacious Spread Link Columns — Desktop Grid */}
@@ -183,13 +165,9 @@ export function WordmarkFooter({
           </div>
         </div>
 
-        {/* Bottom Meta / Address Strip */}
-        <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between md:mt-14">
+        {/* Bottom Copyright Strip */}
+        <div className="mt-12 border-t border-line pt-6 text-xs text-ink-muted md:mt-14">
           <p>{copyright}</p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
-            <span>{address}</span>
-            <span className="font-semibold text-brand">{careText}</span>
-          </div>
         </div>
       </div>
 

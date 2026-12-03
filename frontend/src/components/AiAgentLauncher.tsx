@@ -31,6 +31,25 @@ interface ChatMessage {
 }
 
 const LUMI_AVATAR_SRC = "/photos/lumi-agent.jpg";
+const OPEN_LUMI_EVENT = "jelajahin-open-lumi";
+
+interface LumiOpenEventDetail {
+  prompt?: string;
+}
+
+/**
+ * Programmatically opens the floating Lumi AI chat widget from anywhere in the app,
+ * optionally sending an initial user prompt immediately.
+ */
+export function openLumiChat(prompt?: string): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent<LumiOpenEventDetail>(OPEN_LUMI_EVENT, {
+        detail: { prompt },
+      })
+    );
+  }
+}
 
 /**
  * Safely renders inline **bold** segments without innerHTML.
@@ -111,10 +130,21 @@ export function AiAgentLauncher() {
   const endRef = useRef<HTMLDivElement>(null);
   const msgCounterRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const handleSendRef = useRef<(rawText: string) => Promise<void>>(async () => {});
 
   useEffect(() => {
+    const handleExternalOpen = (event: Event) => {
+      const custom = event as CustomEvent<LumiOpenEventDetail | undefined>;
+      const prompt = custom.detail?.prompt?.trim();
+      setOpen(true);
+      if (prompt) {
+        void handleSendRef.current(prompt);
+      }
+    };
+    window.addEventListener(OPEN_LUMI_EVENT, handleExternalOpen);
     return () => {
       abortRef.current?.abort();
+      window.removeEventListener(OPEN_LUMI_EVENT, handleExternalOpen);
     };
   }, []);
 
@@ -129,9 +159,13 @@ export function AiAgentLauncher() {
     };
 
     const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.("[data-lumi-trigger='true']")) {
+        return;
+      }
       if (
         containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
+        !containerRef.current.contains(target as Node)
       ) {
         setOpen(false);
       }
@@ -248,6 +282,10 @@ export function AiAgentLauncher() {
       }
     }
   }
+
+  useEffect(() => {
+    handleSendRef.current = handleSend;
+  });
 
   function getLinkLabel(key: LumiQuickLinkKey): string {
     return t.quickLinks[key];
