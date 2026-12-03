@@ -16,7 +16,6 @@ import {
   Newspaper,
   QrCode,
   Ruler,
-  Search,
   Sparkles,
   Tag,
   Ticket,
@@ -190,34 +189,29 @@ export function Navbar() {
   const [openForPath, setOpenForPath] = useState<string | null>(null);
   const [openMobileGroup, setOpenMobileGroup] =
     useState<MobileGroupKey | null>("wahana");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchText, setSearchText] = useState("");
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const [navHovered, setNavHovered] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
 
   const menuOpen = openForPath === pathname;
 
   useEffect(() => {
-    if (!menuOpen && !searchOpen) return;
+    if (!menuOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpenForPath(null);
-        setSearchOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [menuOpen, searchOpen]);
+  }, [menuOpen]);
 
-  function handleSearchSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = searchText.trim();
-    setSearchOpen(false);
-    setOpenForPath(null);
-    router.push(
-      trimmed ? `/wahana?q=${encodeURIComponent(trimmed)}` : "/wahana"
-    );
+  function handleHeaderMouseMove(e: React.MouseEvent<HTMLElement>) {
+    const header = headerRef.current;
+    if (!header) return;
+    const rect = header.getBoundingClientRect();
+    header.style.setProperty("--nav-mx", `${e.clientX - rect.left}px`);
   }
 
   async function handleLogout() {
@@ -241,8 +235,22 @@ export function Navbar() {
   const isExploreActive = ["/acara", "/venue", "/kuliner"].includes(pathname);
 
   return (
-    <header className="safe-header sticky top-0 z-40 bg-nav text-ink">
-      <div className="page-shell flex items-center justify-between gap-4 py-3">
+    <header
+      ref={headerRef}
+      onMouseEnter={() => setNavHovered(true)}
+      onMouseLeave={() => setNavHovered(false)}
+      onMouseMove={handleHeaderMouseMove}
+      className="safe-header sticky top-0 z-40 bg-nav text-ink"
+    >
+      {/* Subtle cursor-following glassmorphic light sheen */}
+      <div
+        aria-hidden="true"
+        className={`nav-cursor-sheen pointer-events-none absolute inset-0 ${
+          navHovered ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
+      <div className="page-shell relative z-10 flex items-center justify-between gap-4 py-3">
         {/* Left Zone: Brand Emblem + Outfit Wordmark */}
         <Link
           href="/"
@@ -385,56 +393,8 @@ export function Navbar() {
           </NavigationMenu>
         </div>
 
-        {/* Right Zone: Search, Language/Theme Controls, & Auth */}
+        {/* Right Zone: Language/Theme Controls & Auth */}
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-          {/* Desktop Search */}
-          <div className="hidden items-center lg:flex">
-            {searchOpen ? (
-              <form
-                onSubmit={handleSearchSubmit}
-                className="nav-glass-btn flex h-10 items-center gap-1 rounded-full border px-3"
-              >
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
-                  placeholder={t.nav.searchPlaceholder}
-                  aria-label={t.nav.searchAria}
-                  className="w-28 bg-transparent py-1 text-xs text-ink placeholder:text-ink-muted focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  aria-label={t.nav.searchSubmit}
-                  className="btn-press inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand-solid text-white"
-                >
-                  <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  aria-label={t.nav.menuCloseSearch}
-                  onClick={() => setSearchOpen(false)}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:text-ink"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </form>
-            ) : (
-              <button
-                type="button"
-                aria-label={t.nav.menuOpenSearch}
-                aria-expanded={searchOpen}
-                onClick={() => {
-                  setSearchOpen(true);
-                  setTimeout(() => searchInputRef.current?.focus(), 0);
-                }}
-                className="btn-press inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-sky hover:text-brand"
-              >
-                <Search className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
           <PreferenceControls />
 
           {/* Desktop Auth Actions (Masuk + Frosted Daftar pill) */}
@@ -514,24 +474,6 @@ export function Navbar() {
           id="mobile-nav-panel"
           className="max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-t border-line bg-canvas px-4 py-4 text-ink lg:hidden"
         >
-          <form onSubmit={handleSearchSubmit} className="mb-3 flex gap-2">
-            <input
-              type="search"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder={t.nav.searchMobilePlaceholder}
-              aria-label={t.nav.searchAria}
-              className="min-h-[44px] flex-1 rounded-full border border-line-input bg-soft px-4 py-2 text-base text-ink placeholder:text-ink-muted sm:text-sm"
-            />
-            <button
-              type="submit"
-              aria-label={t.nav.searchSubmit}
-              className="btn-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-brand-solid text-white"
-            >
-              <Search className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </form>
-
           <nav aria-label={t.nav.mobileAria} className="flex flex-col gap-1">
             <Link
               href="/"

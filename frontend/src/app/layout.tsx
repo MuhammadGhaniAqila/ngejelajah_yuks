@@ -44,7 +44,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector(\'meta[name="color-scheme"]\').content=s;var l=localStorage.getItem("jelajahin_lang");if(l==="id"||l==="en")document.documentElement.lang=l;}catch(e){}',
+              'try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark")document.querySelector(\'meta[name="color-scheme"]\').content=s;}catch(e){}',
           }}
         />
       </head>

@@ -33,7 +33,7 @@ function useNavigationMenu() {
 }
 
 export function navigationMenuTriggerStyle(isActive = false): string {
-  return `btn-press group relative inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap transition-colors ${
+  return `btn-press group relative z-10 inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm whitespace-nowrap transition-colors ${
     isActive
       ? "font-bold text-ink"
       : "font-medium text-ink-muted hover:text-ink"
@@ -201,6 +201,14 @@ export function NavigationMenu({
   );
 }
 
+interface PillMetrics {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  visible: boolean;
+}
+
 export function NavigationMenuList({
   children,
   className = "",
@@ -208,10 +216,115 @@ export function NavigationMenuList({
   children: React.ReactNode;
   className?: string;
 }) {
+  const { activeValue } = useNavigationMenu();
+  const listRef = React.useRef<HTMLUListElement>(null);
+  const hoveredElRef = React.useRef<HTMLElement | null>(null);
+  const [pill, setPill] = React.useState<PillMetrics>({
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    visible: false,
+  });
+
+  const measureElement = React.useCallback((el: HTMLElement | null) => {
+    const list = listRef.current;
+    if (!list || !el || !list.contains(el)) {
+      setPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    const listRect = list.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    setPill({
+      left: elRect.left - listRect.left,
+      top: elRect.top - listRect.top,
+      width: elRect.width,
+      height: elRect.height,
+      visible: elRect.width > 0 && elRect.height > 0,
+    });
+  }, []);
+
+  const syncToDefaultTarget = React.useCallback(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const openTrigger = list.querySelector<HTMLElement>(
+      '[data-nav-pill-item="true"][data-open="true"]'
+    );
+    const activeItem = list.querySelector<HTMLElement>(
+      '[data-nav-pill-item="true"][data-nav-active="true"]'
+    );
+    measureElement(openTrigger ?? hoveredElRef.current ?? activeItem ?? null);
+  }, [measureElement]);
+
+  React.useLayoutEffect(() => {
+    syncToDefaultTarget();
+  }, [activeValue, children, syncToDefaultTarget]);
+
+  React.useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      syncToDefaultTarget();
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [syncToDefaultTarget]);
+
+  function handlePointerOver(e: React.MouseEvent<HTMLUListElement>) {
+    const target = (e.target as HTMLElement | null)?.closest<HTMLElement>(
+      '[data-nav-pill-item="true"]'
+    );
+    if (target && listRef.current?.contains(target)) {
+      hoveredElRef.current = target;
+      measureElement(target);
+    }
+  }
+
+  function handleFocusCapture(e: React.FocusEvent<HTMLUListElement>) {
+    const target = (e.target as HTMLElement | null)?.closest<HTMLElement>(
+      '[data-nav-pill-item="true"]'
+    );
+    if (target && listRef.current?.contains(target)) {
+      hoveredElRef.current = target;
+      measureElement(target);
+    }
+  }
+
+  function handleMouseLeave() {
+    hoveredElRef.current = null;
+    const list = listRef.current;
+    if (!list) return;
+    const openTrigger = list.querySelector<HTMLElement>(
+      '[data-nav-pill-item="true"][data-open="true"]'
+    );
+    const activeItem = list.querySelector<HTMLElement>(
+      '[data-nav-pill-item="true"][data-nav-active="true"]'
+    );
+    measureElement(openTrigger ?? activeItem ?? null);
+  }
+
   return (
     <ul
-      className={`flex list-none items-center gap-5 xl:gap-8 ${className}`}
+      ref={listRef}
+      onMouseOver={handlePointerOver}
+      onFocusCapture={handleFocusCapture}
+      onMouseLeave={handleMouseLeave}
+      className={`relative flex list-none items-center gap-3 xl:gap-5 ${className}`}
     >
+      {/* Glassmorphic Morphing Pill Indicator */}
+      <li aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <span
+          className="nav-morph-pill pointer-events-none absolute top-0 left-0 z-0 rounded-full"
+          style={{
+            transform: `translate3d(${pill.left}px, ${pill.top}px, 0)`,
+            width: `${pill.width}px`,
+            height: `${pill.height}px`,
+            opacity: pill.visible ? 1 : 0,
+          }}
+        >
+          <span className="nav-active-bar pointer-events-none absolute right-0 bottom-[3px] left-0 mx-auto h-[2px] w-6 rounded-full" />
+        </span>
+      </li>
       {children}
     </ul>
   );
@@ -272,6 +385,8 @@ export function NavigationMenuTrigger({
     <button
       ref={(el) => registerTrigger(value, el)}
       type="button"
+      data-nav-pill-item="true"
+      data-nav-active={isActive ? "true" : undefined}
       data-open={isOpen ? "true" : undefined}
       aria-expanded={isOpen}
       aria-controls={`nav-menu-content-${value}`}
@@ -299,12 +414,6 @@ export function NavigationMenuTrigger({
         }`}
         aria-hidden="true"
       />
-      {isActive || isOpen ? (
-        <span
-          aria-hidden="true"
-          className="nav-active-bar pointer-events-none absolute right-2.5 bottom-0 left-2.5 mx-auto h-[2px] w-6 rounded-full"
-        />
-      ) : null}
     </button>
   );
 }
@@ -377,6 +486,8 @@ export function NavigationMenuLink({
   return (
     <Link
       href={href}
+      data-nav-pill-item={!className ? "true" : undefined}
+      data-nav-active={!className && isActive ? "true" : undefined}
       aria-current={isActive ? "page" : undefined}
       onClick={() => {
         closeImmediately();
@@ -385,12 +496,6 @@ export function NavigationMenuLink({
       className={className || navigationMenuTriggerStyle(isActive)}
     >
       {children}
-      {!className && isActive ? (
-        <span
-          aria-hidden="true"
-          className="nav-active-bar pointer-events-none absolute right-2.5 bottom-0 left-2.5 mx-auto h-[2px] w-6 rounded-full"
-        />
-      ) : null}
     </Link>
   );
 }

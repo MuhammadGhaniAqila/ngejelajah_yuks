@@ -23,6 +23,11 @@
   --nav-btn-bg-hover: rgba(15, 35, 71, 0.13);
   --nav-btn-border: rgba(15, 35, 71, 0.16);
   --nav-active-glow: rgba(0, 51, 160, 0.35);
+  --nav-pill-bg: rgba(0, 51, 160, 0.1);
+  --nav-pill-border: rgba(0, 51, 160, 0.22);
+  --nav-pill-shadow: 0 4px 16px rgba(0, 51, 160, 0.12);
+  --nav-pill-highlight: rgba(255, 255, 255, 0.72);
+  --nav-sheen-color: rgba(0, 51, 160, 0.08);
   --bg-input: #ffffff;
   --bg-disabled: #e2eaf4;
   --bg-pill-track: #eaf0f8;
@@ -95,6 +100,14 @@
     --nav-btn-bg-hover: light-dark(rgba(15, 35, 71, 0.13), rgba(255, 255, 255, 0.18));
     --nav-btn-border: light-dark(rgba(15, 35, 71, 0.16), rgba(255, 255, 255, 0.2));
     --nav-active-glow: light-dark(rgba(0, 51, 160, 0.35), rgba(56, 189, 248, 0.85));
+    --nav-pill-bg: light-dark(rgba(0, 51, 160, 0.1), rgba(255, 255, 255, 0.14));
+    --nav-pill-border: light-dark(rgba(0, 51, 160, 0.22), rgba(255, 255, 255, 0.26));
+    --nav-pill-shadow: light-dark(
+      0 4px 16px rgba(0, 51, 160, 0.12),
+      0 6px 20px rgba(56, 189, 248, 0.2)
+    );
+    --nav-pill-highlight: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.32));
+    --nav-sheen-color: light-dark(rgba(0, 51, 160, 0.08), rgba(56, 189, 248, 0.14));
     --bg-input: light-dark(#ffffff, #0e172a);
     --bg-disabled: light-dark(#e2eaf4, #1e293b);
     --bg-pill-track: light-dark(#eaf0f8, #141923);
@@ -209,6 +222,32 @@ body {
 .nav-active-bar {
   background-color: var(--ink-brand);
   box-shadow: 0 0 10px var(--nav-active-glow);
+}
+
+/* Floating Glassmorphic Morphing Pill Indicator (inspired by @themeocean) */
+.nav-morph-pill {
+  background-color: var(--nav-pill-bg);
+  border: 1px solid var(--nav-pill-border);
+  box-shadow:
+    var(--nav-pill-shadow),
+    inset 0 1px 0 var(--nav-pill-highlight);
+  backdrop-filter: blur(10px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  transition:
+    transform 380ms cubic-bezier(0.22, 1.12, 0.36, 1),
+    width 380ms cubic-bezier(0.22, 1.12, 0.36, 1),
+    height 320ms cubic-bezier(0.22, 1.12, 0.36, 1),
+    opacity 220ms ease;
+  will-change: transform, width;
+}
+
+.nav-cursor-sheen {
+  background: radial-gradient(
+    360px circle at var(--nav-mx, 50%) 50%,
+    var(--nav-sheen-color),
+    transparent 72%
+  );
+  transition: opacity 280ms ease;
 }
 
 /* Wordmark Footer — vibrant Jelajahin blue gradient fading softly into background */
@@ -363,83 +402,11 @@ body {
   color: var(--ink-primary);
 }
 
-.theme-toggle-btn {
-  background-color: var(--nav-btn-bg);
-  border-color: var(--nav-btn-border);
-  color: var(--ink-primary);
+/* Directional Horizontal Wipe View Transition for Light / Dark theme switching */
+::view-transition-group(root) {
+  z-index: 1;
 }
 
-.theme-toggle-btn:hover {
-  background-color: var(--nav-btn-bg-hover);
-  border-color: var(--border-brand);
-}
-
-.theme-toggle-btn .theme-icon-layer {
-  transition:
-    transform 440ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    opacity 260ms ease;
-  will-change: transform, opacity;
-}
-
-.theme-toggle-btn .theme-icon-svg {
-  transition:
-    transform 240ms var(--ease-out),
-    color 200ms ease;
-}
-
-.theme-toggle-btn .theme-when-light {
-  opacity: 1;
-  transform: rotate(0deg) scale(1);
-}
-
-.theme-toggle-btn .theme-when-dark {
-  opacity: 0;
-  transform: rotate(90deg) scale(0.35);
-}
-
-@media (hover: hover) {
-  .theme-toggle-btn:hover .theme-when-light .theme-icon-svg {
-    transform: rotate(-16deg) scale(1.08);
-    color: var(--ink-brand);
-  }
-
-  .theme-toggle-btn:hover .theme-when-dark .theme-icon-svg {
-    transform: rotate(28deg) scale(1.08);
-    color: #fbbf24;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"]))
-    .theme-toggle-btn
-    .theme-when-light {
-    opacity: 0;
-    transform: rotate(-90deg) scale(0.35);
-  }
-
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"]))
-    .theme-toggle-btn
-    .theme-when-dark {
-    opacity: 1;
-    transform: rotate(0deg) scale(1);
-  }
-}
-
-:root:has(> head > meta[name="color-scheme"][content="dark"])
-  .theme-toggle-btn
-  .theme-when-light {
-  opacity: 0;
-  transform: rotate(-90deg) scale(0.35);
-}
-
-:root:has(> head > meta[name="color-scheme"][content="dark"])
-  .theme-toggle-btn
-  .theme-when-dark {
-  opacity: 1;
-  transform: rotate(0deg) scale(1);
-}
-
-/* Circular View Transition reveal for Light / Dark theme switching */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -454,15 +421,28 @@ body {
   z-index: 9999;
 }
 
-/* Keep surfaces crisp during View Transition snapshot while icon animates smoothly */
+/* Glide the ThemeToggle knob live above the page wipe with zero click delay */
+:root.theme-transitioning .theme-toggle-knob {
+  view-transition-name: theme-toggle-knob;
+}
+
+::view-transition-group(theme-toggle-knob) {
+  z-index: 10000;
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(theme-toggle-knob),
+::view-transition-new(theme-toggle-knob) {
+  animation-duration: 220ms;
+  animation-timing-function: ease;
+}
+
+/* Keep page surfaces crisp during View Transition snapshot */
 :root.theme-transitioning *,
 :root.theme-transitioning *::before,
 :root.theme-transitioning *::after {
   transition-property: none !important;
-}
-
-:root.theme-transitioning .theme-toggle-btn .theme-icon-layer {
-  transition-property: transform, opacity !important;
 }
 
 /* Smooth crossfade fallback when View Transitions API is unavailable */

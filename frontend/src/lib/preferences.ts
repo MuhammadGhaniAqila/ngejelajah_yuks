@@ -52,13 +52,7 @@ function getSchemeServerSnapshot(): ColorScheme {
 }
 
 function getLangSnapshot(): Lang {
-  if (typeof window === "undefined") return "id";
-  try {
-    const val = window.localStorage.getItem(LANG_STORAGE_KEY);
-    return val === "en" || val === "id" ? val : "id";
-  } catch {
-    return "id";
-  }
+  return "id";
 }
 
 function getLangServerSnapshot(): Lang {
@@ -138,9 +132,13 @@ export function setLang(next: Lang): void {
   window.dispatchEvent(new Event(PREF_EVENT));
 }
 
-function applyThemeSwitch(flush = false): ColorScheme {
+function applyThemeSwitch(
+  targetOverride?: ColorScheme,
+  flush = false
+): ColorScheme {
   const current = getEffectiveSchemeSnapshot();
-  const target: ColorScheme = current === "dark" ? "light" : "dark";
+  const target: ColorScheme =
+    targetOverride ?? (current === "dark" ? "light" : "dark");
   const system = getSystemScheme();
   const meta = document.querySelector<HTMLMetaElement>(
     'meta[name="color-scheme"]'
@@ -168,51 +166,34 @@ function applyThemeSwitch(flush = false): ColorScheme {
   return target;
 }
 
-function resolveTransitionOrigin(
-  origin?: { x: number; y: number } | HTMLElement | null
-): { x: number; y: number } {
-  if (origin && "getBoundingClientRect" in origin) {
-    const rect = origin.getBoundingClientRect();
-    return {
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
-    };
-  }
-  if (
-    origin &&
-    typeof origin.x === "number" &&
-    typeof origin.y === "number"
-  ) {
-    return { x: origin.x, y: origin.y };
-  }
-  return {
-    x: window.innerWidth / 2,
-    y: window.innerHeight / 2,
-  };
-}
-
 /**
- * Two-state color-scheme toggle following modern-web-guidance with a circular
- * View Transitions API reveal originating from the clicked toggle button.
+ * Two-state color-scheme toggle following modern-web-guidance with an instant
+ * directional horizontal View Transitions API wipe synchronized with ThemeToggle:
+ * - Light -> Dark (knob slides left -> right): wipes left-to-right.
+ * - Dark -> Light (knob slides right -> left): wipes right-to-left.
  */
-export function toggleColorScheme(
-  origin?: { x: number; y: number } | HTMLElement | null
-): void {
+export function toggleColorScheme(targetOverride?: ColorScheme): void {
   if (typeof window === "undefined") return;
+
+  const current = getEffectiveSchemeSnapshot();
+  const target: ColorScheme =
+    targetOverride ?? (current === "dark" ? "light" : "dark");
+
+  if (target === current) return;
 
   const reduceMotion =
     window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
   const doc = document as DocumentWithViewTransition;
 
   if (reduceMotion) {
-    applyThemeSwitch();
+    applyThemeSwitch(target);
     return;
   }
 
   if (typeof doc.startViewTransition !== "function") {
     const root = document.documentElement;
     root.classList.add("theme-fallback-fade");
-    applyThemeSwitch();
+    applyThemeSwitch(target);
     if (fallbackTimer !== null) {
       window.clearTimeout(fallbackTimer);
     }
@@ -223,12 +204,6 @@ export function toggleColorScheme(
     return;
   }
 
-  const { x, y } = resolveTransitionOrigin(origin);
-  const endRadius = Math.hypot(
-    Math.max(x, window.innerWidth - x),
-    Math.max(y, window.innerHeight - y)
-  );
-
   const root = document.documentElement;
   const transitionId = ++activeTransitionId;
   root.classList.add("theme-transitioning");
@@ -236,35 +211,37 @@ export function toggleColorScheme(
   let transition: ViewTransitionLike;
   try {
     transition = doc.startViewTransition(() => {
-      applyThemeSwitch(true);
+      applyThemeSwitch(target, true);
     });
   } catch {
     if (activeTransitionId === transitionId) {
       root.classList.remove("theme-transitioning");
     }
-    applyThemeSwitch();
+    applyThemeSwitch(target);
     return;
   }
+
+  // Light -> Dark (thumb moves left -> right): sweep left to right
+  // Dark -> Light (thumb moves right -> left): sweep right to left
+  const fromClip =
+    target === "dark" ? "inset(0% 100% 0% 0%)" : "inset(0% 0% 0% 100%)";
 
   transition.ready
     .then(() => {
       if (activeTransitionId !== transitionId) return;
       root.animate(
         {
-          clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${endRadius}px at ${x}px ${y}px)`,
-          ],
+          clipPath: [fromClip, "inset(0% 0% 0% 0%)"],
         },
         {
-          duration: 580,
+          duration: 440,
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           pseudoElement: "::view-transition-new(root)",
         }
       );
     })
     .catch(() => {
-      // Transition aborted or skipped (e.g., rapid clicks or background tab)
+      // Transition aborted or skipped (e.g., rapid toggles or background tab)
     });
 
   transition.finished

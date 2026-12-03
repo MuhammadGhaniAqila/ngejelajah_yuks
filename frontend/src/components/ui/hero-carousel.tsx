@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type CSSProperties } from "react";
-import { getCopy } from "@/lib/i18n";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { formatZoneName, getCopy } from "@/lib/i18n";
 import type { Lang } from "@/lib/preferences";
 import type { Wahana } from "@/lib/types";
 
@@ -68,13 +68,11 @@ function SlideImage({
   alt,
   priority,
   className,
-  sizes,
 }: {
   src?: string | null;
   alt: string;
   priority?: boolean;
   className: string;
-  sizes: string;
 }) {
   const isLocal =
     Boolean(src) && !src!.endsWith(".svg") && src!.startsWith("/photos/");
@@ -100,9 +98,9 @@ function SlideImage({
       src={isLocal && src ? src : "/photos/hero-jelajahin.jpg"}
       alt={alt}
       fill
+      unoptimized
       priority={priority}
       draggable={false}
-      sizes={sizes}
       className={`object-cover ${className}`}
     />
   );
@@ -135,7 +133,8 @@ export function HeroCarousel({
   const [isDragging, setIsDragging] = useState(false);
 
   const dragStartXRef = useRef<number | null>(null);
-  const draggedDistanceRef = useRef(0);
+  const dragOffsetRef = useRef(0);
+  const didDragRef = useRef(false);
   const wheelLockRef = useRef(0);
 
   const total = rides.length;
@@ -168,33 +167,64 @@ export function HeroCarousel({
     }
   }
 
+  // Global window pointerup/cancel/blur safety cleanup so dragging can NEVER freeze at screen edges
+  useEffect(() => {
+    const endPointer = () => {
+      if (dragStartXRef.current === null) return;
+      const dx = dragOffsetRef.current;
+      const wasDragging = didDragRef.current;
+
+      dragStartXRef.current = null;
+      dragOffsetRef.current = 0;
+      setIsDragging(false);
+      setDragOffset(0);
+
+      if (wasDragging && total > 1) {
+        if (dx <= -40) {
+          setVirtualIndex((prev) => {
+            const next = prev + 1;
+            onSelectIndex?.(wrapIndex(next, total));
+            return next;
+          });
+        } else if (dx >= 40) {
+          setVirtualIndex((prev) => {
+            const next = prev - 1;
+            onSelectIndex?.(wrapIndex(next, total));
+            return next;
+          });
+        }
+      }
+    };
+
+    window.addEventListener("pointerup", endPointer);
+    window.addEventListener("pointercancel", endPointer);
+    window.addEventListener("blur", endPointer);
+    return () => {
+      window.removeEventListener("pointerup", endPointer);
+      window.removeEventListener("pointercancel", endPointer);
+      window.removeEventListener("blur", endPointer);
+    };
+  }, [total, onSelectIndex]);
+
   function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (e.button !== 0 || total <= 1) return;
     dragStartXRef.current = e.clientX;
-    draggedDistanceRef.current = 0;
-    setIsDragging(true);
-    setDragOffset(0);
+    dragOffsetRef.current = 0;
+    didDragRef.current = false;
   }
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (dragStartXRef.current === null) return;
     const dx = e.clientX - dragStartXRef.current;
-    draggedDistanceRef.current = Math.abs(dx);
-    setDragOffset(Math.max(-140, Math.min(140, dx)));
-  }
-
-  function finishDrag() {
-    if (dragStartXRef.current === null) return;
-    const dx = dragOffset;
-    dragStartXRef.current = null;
-    setIsDragging(false);
-    setDragOffset(0);
-
-    if (dx <= -40) {
-      stepBy(1);
-    } else if (dx >= 40) {
-      stepBy(-1);
+    // Only engage drag mode after deliberate horizontal movement (> 8px) so clicks never freeze
+    if (!didDragRef.current) {
+      if (Math.abs(dx) <= 8) return;
+      didDragRef.current = true;
+      setIsDragging(true);
     }
+    const clamped = Math.max(-160, Math.min(160, dx));
+    dragOffsetRef.current = clamped;
+    setDragOffset(clamped);
   }
 
   function handleWheel(e: React.WheelEvent<HTMLDivElement>) {
@@ -203,17 +233,17 @@ export function HeroCarousel({
     if (!isHorizontal || Math.abs(e.deltaX) < 16) return;
 
     const now = performance.now();
-    if (now - wheelLockRef.current < 360) return;
+    if (now - wheelLockRef.current < 340) return;
     wheelLockRef.current = now;
 
     stepBy(e.deltaX > 0 ? 1 : -1);
   }
 
-  // 13-slot continuous window so both left and right sides stay filled seamlessly across 06 -> 01
+  // 21-slot continuous window (-10..+10) so skipping straight to the farthest left/right card stays smooth
   const visibleSlots =
     total > 0
-      ? Array.from({ length: 13 }, (_, i) => {
-          const slotPos = virtualIndex + (i - 6);
+      ? Array.from({ length: 21 }, (_, i) => {
+          const slotPos = virtualIndex + (i - 10);
           const rideIndex = wrapIndex(slotPos, total);
           return {
             slotPos,
@@ -224,7 +254,7 @@ export function HeroCarousel({
         })
       : [];
 
-  // Every card has identical compact width; active card sits at the filmstrip anchor (~48% on desktop)
+  // Every card has identical compact width; active card sits centered at 50%
   function getSlotTransform(rel: number): string {
     return `translate3d(calc(${rel} * (var(--hc-card-w) + var(--hc-gap)) - var(--hc-card-w) / 2 + ${dragOffset}px), 0, 0)`;
   }
@@ -233,209 +263,243 @@ export function HeroCarousel({
   const segmentLeftPct = total > 0 ? (safeIndex / total) * 100 : 0;
 
   return (
-    <section className="border-b border-line bg-soft py-8 md:py-12">
-      <div className="page-shell">
-        <div
-          onKeyDown={handleKeyDown}
-          tabIndex={0}
-          aria-label={t.heroTagFallback}
-          className="relative flex min-h-[470px] flex-col justify-between overflow-hidden rounded-3xl bg-[#071530] text-white shadow-[0_18px_48px_rgba(0,30,96,0.22)] outline-none focus-visible:ring-2 focus-visible:ring-[#FFB800] sm:min-h-[540px] lg:min-h-[600px]"
-        >
-          {/* Crisp Full-Bleed Crossfading Active Photograph Background */}
-          {rides.map((ride, idx) => {
-            const isCurrent = idx === safeIndex;
-            return (
-              <div
-                key={`bg-${ride.id}`}
-                aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ease-out ${
-                  isCurrent ? "opacity-100" : "opacity-0"
-                }`}
-              >
-                <SlideImage
-                  src={ride.gambar_url}
-                  alt=""
-                  priority={idx === 0}
-                  sizes="100vw"
-                  className={`transition-transform duration-1000 ease-out ${
-                    isCurrent ? "scale-[1.02]" : "scale-[1.08]"
-                  }`}
-                />
-              </div>
-            );
-          })}
-
-          {/* Dynamic Color Re-Grading Tint & Subtle Editorial Vignette */}
+    <section
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      aria-label={t.heroTagFallback}
+      className="relative z-0 -mt-[72px] flex min-h-[430px] w-full flex-col justify-between overflow-hidden border-b border-line bg-[#071530] pt-[98px] text-white outline-none focus-visible:ring-2 focus-visible:ring-[#FFB800] focus-visible:ring-inset sm:min-h-[470px] sm:pt-[108px] lg:min-h-[520px] lg:pt-[118px]"
+    >
+      {/* Crisp Full-Bleed Native HD Crossfading Active Photograph Background */}
+      {rides.map((ride, idx) => {
+        const isCurrent = idx === safeIndex;
+        return (
           <div
+            key={`bg-${ride.id}`}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 transition-colors duration-700 ease-out"
-            style={{ backgroundColor: grade.tint }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 transition-all duration-700 ease-out"
-            style={{ backgroundImage: grade.vignette }}
-          />
+            className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ease-out ${
+              isCurrent ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <SlideImage
+              src={ride.gambar_url}
+              alt=""
+              priority
+              className={`transition-transform duration-1000 ease-out ${
+                isCurrent ? "scale-100" : "scale-[1.04]"
+              }`}
+            />
+          </div>
+        );
+      })}
 
-          <span role="status" aria-live="polite" className="visually-hidden">
-            {activeRide
-              ? ui.slideLive(safeIndex + 1, total, activeRide.nama_wahana)
-              : ""}
-          </span>
+      {/* Dynamic Color Re-Grading Tint & Subtle Editorial Vignette */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-colors duration-700 ease-out"
+        style={{ backgroundColor: grade.tint }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-all duration-700 ease-out"
+        style={{ backgroundImage: grade.vignette }}
+      />
 
-          {/* Top Breathing Space (lets the crisp full-bleed background photography shine) */}
-          <div aria-hidden="true" className="h-14 shrink-0 sm:h-24 lg:h-36" />
+      <span role="status" aria-live="polite" className="visually-hidden">
+        {activeRide
+          ? ui.slideLive(safeIndex + 1, total, activeRide.nama_wahana)
+          : ""}
+      </span>
 
-          {/* Center Editorial Stage: Title + Mono Meta Above | Full Edge-to-Edge Filmstrip Below */}
-          <div className="relative z-10 w-full">
-            {/* Top Row Right Above Filmstrip: Ride Title (Left) + Crisp Mono Meta (Right) */}
-            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 px-6 pb-3.5 sm:px-9 md:px-10 lg:px-12">
-              <div
-                key={activeRide?.id ?? "fallback"}
-                className="hero-copy-enter min-w-0"
-              >
-                <h1 className="text-2xl leading-[1.06] font-medium tracking-[-0.025em] text-white sm:text-3xl lg:text-[2.25rem]">
-                  {activeRide ? activeRide.nama_wahana : "Jelajahin Park"}
-                </h1>
-              </div>
+      {/* Center Editorial Stage: Unified Mono Meta Above | Full Edge-to-Edge Filmstrip + Lower-Right Title/Desc Pocket */}
+      <div className="relative z-10 w-full">
+        {/* Top Row Right Above Filmstrip: Unified Monospace Zone (Left) + Specs (Right) */}
+        <div className="page-shell flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 pb-3.5 font-mono text-[10px] font-normal tracking-[0.14em] text-white/90 uppercase sm:text-[11px]">
+          {activeRide ? (
+            <span key={`zone-${activeRide.id}`} className="hero-copy-enter">
+              {lang === "en"
+                ? `${formatZoneName(activeRide.zona, lang)} ZONE`
+                : `ZONA ${activeRide.zona}`}
+            </span>
+          ) : (
+            <span>JELAJAHIN PARK</span>
+          )}
 
-              {activeRide ? (
-                <div
-                  key={`meta-${activeRide.id}`}
-                  className="hero-copy-enter flex shrink-0 items-center gap-5 pb-1 font-mono text-[10px] font-normal tracking-[0.14em] text-white/90 uppercase sm:gap-8 sm:text-[11px]"
-                >
-                  <span>
-                    {activeRide.tinggi_minimal_cm > 0
-                      ? `${t.minPrefix} ${activeRide.tinggi_minimal_cm} CM`
-                      : t.allHeightShort}
-                  </span>
-                  <span>
-                    {activeRide.durasi_menit} {t.minutesShort}
-                  </span>
-                  <span className="hidden sm:inline">JELAJAHIN</span>
-                </div>
-              ) : null}
+          {activeRide ? (
+            <div
+              key={`meta-${activeRide.id}`}
+              className="hero-copy-enter flex shrink-0 items-center gap-5 sm:gap-8"
+            >
+              <span>
+                {activeRide.tinggi_minimal_cm > 0
+                  ? `${t.minPrefix} ${activeRide.tinggi_minimal_cm} CM`
+                  : t.allHeightShort}
+              </span>
+              <span>
+                {activeRide.durasi_menit} {t.minutesShort}
+              </span>
+              <span className="hidden sm:inline">JELAJAHIN</span>
             </div>
-
-            {/* Full Edge-to-Edge Compact Synchronized Top-Edge Filmstrip */}
-            {loading ? (
-              <div className="flex items-start justify-center gap-1.5 overflow-hidden">
-                <div className="h-[92px] w-[136px] shrink-0 animate-pulse bg-white/15" />
-                <div className="h-[92px] w-[136px] shrink-0 animate-pulse bg-white/15" />
-                <div className="h-[208px] w-[136px] shrink-0 animate-pulse bg-white/25" />
-                <div className="h-[92px] w-[136px] shrink-0 animate-pulse bg-white/15" />
-                <div className="h-[92px] w-[136px] shrink-0 animate-pulse bg-white/15" />
-              </div>
-            ) : total === 0 ? (
-              <div className="mx-6 border border-white/20 bg-black/25 p-6 text-sm text-white/85 sm:mx-10 lg:mx-12">
-                {t.noRides}
-              </div>
-            ) : (
-              <div
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={finishDrag}
-                onPointerCancel={finishDrag}
-                onPointerLeave={() => {
-                  if (isDragging) finishDrag();
-                }}
-                onWheel={handleWheel}
-                className={`relative h-[180px] w-full overflow-hidden select-none touch-pan-y [--hc-anchor:50%] [--hc-card-w:102px] [--hc-half-h:74px] [--hc-full-h:168px] [--hc-gap:6px] sm:h-[205px] sm:[--hc-card-w:122px] sm:[--hc-half-h:88px] sm:[--hc-full-h:192px] sm:[--hc-gap:6px] lg:h-[228px] lg:[--hc-card-w:136px] lg:[--hc-half-h:98px] lg:[--hc-full-h:214px] lg:[--hc-gap:7px] xl:h-[246px] xl:[--hc-card-w:148px] xl:[--hc-half-h:106px] xl:[--hc-full-h:230px] xl:[--hc-gap:8px] ${
-                  isDragging ? "cursor-grabbing" : "cursor-grab"
-                }`}
-              >
-                {visibleSlots.map((slot) => {
-                  const isFocused = slot.rel === 0;
-                  const isFarEdge = Math.abs(slot.rel) >= 6;
-                  const slideNo = String(slot.rideIndex + 1).padStart(2, "0");
-
-                  const slotStyle = {
-                    left: "var(--hc-anchor)",
-                    width: "var(--hc-card-w)",
-                    transform: getSlotTransform(slot.rel),
-                    opacity: isFarEdge ? 0 : 1,
-                    pointerEvents: isFarEdge ? "none" : "auto",
-                  } as CSSProperties;
-
-                  return (
-                    <button
-                      key={slot.slotPos}
-                      type="button"
-                      onClick={() => {
-                        if (draggedDistanceRef.current > 10) return;
-                        if (isFocused) {
-                          onOpenDetail(slot.ride);
-                        } else {
-                          goToVirtual(slot.slotPos);
-                        }
-                      }}
-                      aria-pressed={isFocused}
-                      aria-hidden={isFarEdge}
-                      tabIndex={isFarEdge ? -1 : 0}
-                      aria-label={`${slideNo} ${slot.ride.nama_wahana}`}
-                      style={slotStyle}
-                      className={`group absolute top-0 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white ${
-                        isDragging ? "" : "hero-filmstrip-slot"
-                      }`}
-                    >
-                      <div
-                        className={`hero-filmstrip-card relative w-full overflow-hidden rounded-none ${
-                          isFocused
-                            ? "shadow-[0_18px_40px_rgba(0,0,0,0.5)]"
-                            : "shadow-[0_6px_16px_rgba(0,0,0,0.28)]"
-                        }`}
-                        style={{
-                          height: isFocused
-                            ? "var(--hc-full-h)"
-                            : "var(--hc-half-h)",
-                        }}
-                      >
-                        <SlideImage
-                          src={slot.ride.gambar_url}
-                          alt={slot.ride.nama_wahana}
-                          priority={Math.abs(slot.rel) <= 2}
-                          sizes="160px"
-                          className={`transition-all duration-500 ease-out ${
-                            isFocused
-                              ? "scale-100 brightness-100"
-                              : "scale-[1.03] brightness-[0.82] group-hover:scale-100 group-hover:brightness-100"
-                          }`}
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Bottom-Left Signature Monospace Counter & Sliding Hairline Segment (01 ─── 06) */}
-          <div className="relative z-10 px-6 pt-6 pb-6 sm:px-9 sm:pb-7 md:px-10 lg:px-12 lg:pb-8">
-            {!loading && total > 0 ? (
-              <div className="w-[180px] sm:w-[215px]">
-                <div className="flex items-center justify-between font-mono text-[11px] font-normal tracking-wider tabular-nums">
-                  <span className="text-white">
-                    {String(safeIndex + 1).padStart(2, "0")}
-                  </span>
-                  <span className="text-white/80">
-                    {String(total).padStart(2, "0")}
-                  </span>
-                </div>
-                <div className="relative mt-2.5 h-[1.5px] w-full overflow-hidden bg-white/30">
-                  <div
-                    className="absolute top-0 h-full bg-white transition-all duration-500 ease-out"
-                    style={{
-                      width: `${segmentWidthPct}%`,
-                      left: `${segmentLeftPct}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="h-6" />
-            )}
-          </div>
+          ) : null}
         </div>
+
+        {/* Full Viewport Edge-to-Edge Synchronized Top-Edge Filmstrip */}
+        {loading ? (
+          <div className="flex items-start justify-center gap-1.5 overflow-hidden">
+            <div className="h-[104px] w-[150px] shrink-0 animate-pulse bg-white/15" />
+            <div className="h-[104px] w-[150px] shrink-0 animate-pulse bg-white/15" />
+            <div className="h-[250px] w-[150px] shrink-0 animate-pulse bg-white/25" />
+            <div className="h-[104px] w-[150px] shrink-0 animate-pulse bg-white/15" />
+            <div className="h-[104px] w-[150px] shrink-0 animate-pulse bg-white/15" />
+          </div>
+        ) : total === 0 ? (
+          <div className="page-shell">
+            <div className="border border-white/20 bg-black/25 p-6 text-sm text-white/85">
+              {t.noRides}
+            </div>
+          </div>
+        ) : (
+          <div
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onWheel={handleWheel}
+            className={`relative h-[195px] w-full overflow-hidden select-none touch-pan-y [--hc-anchor:50%] [--hc-card-w:106px] [--hc-half-h:76px] [--hc-full-h:184px] [--hc-gap:6px] sm:h-[225px] sm:[--hc-card-w:130px] sm:[--hc-half-h:92px] sm:[--hc-full-h:214px] sm:[--hc-gap:6px] md:h-[268px] md:[--hc-card-w:140px] md:[--hc-half-h:98px] md:[--hc-full-h:254px] md:[--hc-gap:7px] lg:h-[290px] lg:[--hc-card-w:152px] lg:[--hc-half-h:104px] lg:[--hc-full-h:276px] lg:[--hc-gap:7px] xl:h-[310px] xl:[--hc-card-w:166px] xl:[--hc-half-h:112px] xl:[--hc-full-h:296px] xl:[--hc-gap:8px] ${
+              isDragging ? "cursor-grabbing" : "cursor-grab"
+            }`}
+          >
+            {visibleSlots.map((slot) => {
+              const isFocused = slot.rel === 0;
+              const isFarEdge = Math.abs(slot.rel) >= 10;
+              const slideNo = String(slot.rideIndex + 1).padStart(2, "0");
+
+              const slotStyle = {
+                left: "var(--hc-anchor)",
+                width: "var(--hc-card-w)",
+                transform: getSlotTransform(slot.rel),
+                opacity: isFarEdge ? 0 : 1,
+                pointerEvents: isFarEdge ? "none" : "auto",
+              } as CSSProperties;
+
+              return (
+                <button
+                  key={slot.slotPos}
+                  type="button"
+                  onClick={() => {
+                    if (didDragRef.current) {
+                      didDragRef.current = false;
+                      return;
+                    }
+                    if (isFocused) {
+                      onOpenDetail(slot.ride);
+                    } else {
+                      goToVirtual(slot.slotPos);
+                    }
+                  }}
+                  aria-pressed={isFocused}
+                  aria-hidden={isFarEdge}
+                  tabIndex={isFarEdge ? -1 : 0}
+                  aria-label={`${slideNo} ${slot.ride.nama_wahana}`}
+                  style={slotStyle}
+                  className={`group absolute top-0 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white ${
+                    isDragging ? "" : "hero-filmstrip-slot"
+                  }`}
+                >
+                  <div
+                    className={`hero-filmstrip-card relative w-full overflow-hidden rounded-none ${
+                      isFocused
+                        ? "shadow-[0_18px_42px_rgba(0,0,0,0.52)]"
+                        : "shadow-[0_6px_16px_rgba(0,0,0,0.28)]"
+                    }`}
+                    style={{
+                      height: isFocused
+                        ? "var(--hc-full-h)"
+                        : "var(--hc-half-h)",
+                    }}
+                  >
+                    <SlideImage
+                      src={slot.ride.gambar_url}
+                      alt={slot.ride.nama_wahana}
+                      priority
+                      className={`transition-all duration-500 ease-out ${
+                        isFocused
+                          ? "scale-100 brightness-100"
+                          : "scale-[1.02] brightness-[0.84] group-hover:scale-100 group-hover:brightness-100"
+                      }`}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+
+            {/* Editorial Title + Description anchored strictly below half-height cards & clear of the expanded photo (md+) */}
+            {activeRide ? (
+              <div
+                className={`pointer-events-none absolute right-6 z-20 hidden flex-col justify-start overflow-hidden pr-2 transition-opacity duration-200 md:flex lg:right-12 ${
+                  isDragging ? "opacity-0" : "opacity-100"
+                }`}
+                style={{
+                  left: "calc(var(--hc-anchor) + var(--hc-card-w) / 2 + 24px)",
+                  top: "calc(var(--hc-half-h) + 22px)",
+                  bottom: "10px",
+                }}
+              >
+                <div
+                  key={`pocket-${activeRide.id}`}
+                  className="hero-copy-enter max-w-[460px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]"
+                  style={{ animationDelay: "160ms" }}
+                >
+                  <h1 className="truncate text-lg leading-snug font-medium tracking-[-0.02em] text-white lg:text-2xl xl:text-[1.7rem]">
+                    {activeRide.nama_wahana}
+                  </h1>
+                  <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-white/90 lg:text-[13.5px]">
+                    {activeRide.deskripsi}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        {/* Mobile Fallback Title + Description below filmstrip (< md) */}
+        {activeRide ? (
+          <div
+            key={`mobile-copy-${activeRide.id}`}
+            className="hero-copy-enter page-shell mt-4 md:hidden"
+          >
+            <h1 className="text-xl leading-tight font-medium tracking-[-0.02em] text-white sm:text-2xl">
+              {activeRide.nama_wahana}
+            </h1>
+            <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-white/85 sm:text-sm">
+              {activeRide.deskripsi}
+            </p>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Bottom-Left Signature Monospace Counter & Sliding Hairline Segment (01 ─── 06) */}
+      <div className="page-shell relative z-10 pt-5 pb-6 sm:pb-7 lg:pb-8">
+        {!loading && total > 0 ? (
+          <div className="w-[180px] sm:w-[220px]">
+            <div className="flex items-center justify-between font-mono text-[11px] font-normal tracking-wider tabular-nums">
+              <span className="text-white">
+                {String(safeIndex + 1).padStart(2, "0")}
+              </span>
+              <span className="text-white/80">
+                {String(total).padStart(2, "0")}
+              </span>
+            </div>
+            <div className="relative mt-2.5 h-[1.5px] w-full overflow-hidden bg-white/30">
+              <div
+                className="absolute top-0 h-full bg-white transition-all duration-500 ease-out"
+                style={{
+                  width: `${segmentWidthPct}%`,
+                  left: `${segmentLeftPct}%`,
+                }}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="h-6" />
+        )}
       </div>
     </section>
   );
