@@ -363,7 +363,7 @@ export const api = {
     nama_lengkap: string;
     email: string;
     password: string;
-    nik: string;
+    nik?: string | null;
     no_wa: string;
   }) => {
     if (IS_FRONTEND_ONLY) return registerDemoUser(body);

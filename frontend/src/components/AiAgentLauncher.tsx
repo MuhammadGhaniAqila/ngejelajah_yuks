@@ -30,7 +30,7 @@ interface ChatMessage {
   suggestedLinks?: LumiSuggestedLink[];
 }
 
-const LUMI_AVATAR_SRC = "/photos/lumi-agent.jpg";
+const LUMI_AVATAR_SRC = "/photos/lumi-mascot.png";
 const OPEN_LUMI_EVENT = "jelajahin-open-lumi";
 
 interface LumiOpenEventDetail {
@@ -301,18 +301,19 @@ export function AiAgentLauncher() {
           id={panelId}
           role="dialog"
           aria-label={t.title}
-          className="ai-panel-enter flex w-[calc(100vw-2.5rem)] max-w-[390px] flex-col overflow-hidden rounded-3xl border border-line bg-card shadow-2xl"
+          className="ai-panel-enter ai-panel-shell flex w-[calc(100vw-2.5rem)] max-w-[390px] flex-col overflow-hidden rounded-3xl border shadow-2xl"
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#002678] via-[#0033A0] to-[#1D54CC] px-5 py-4 text-white">
+          <div className="ai-panel-header flex items-center justify-between gap-2 px-5 py-4">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-[#ccf2f8] ring-2 ring-white/75">
+              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#bae6fd] bg-white p-0.5 shadow-xs">
                 <Image
                   src={LUMI_AVATAR_SRC}
                   alt=""
                   width={44}
                   height={44}
-                  className="h-full w-full scale-[1.16] object-cover object-center"
+                  unoptimized
+                  className="h-full w-full object-contain object-center"
                 />
               </div>
               <div className="min-w-0">
@@ -323,15 +324,15 @@ export function AiAgentLauncher() {
                   >
                     {t.title}
                   </h2>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#BBF7D0]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#bae6fd] bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#0369a1]">
                     <span
-                      className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]"
+                      className="h-1.5 w-1.5 rounded-full bg-[#22C55E]"
                       aria-hidden="true"
                     />
                     {t.statusBadge}
                   </span>
                 </div>
-                <p className="truncate text-xs text-white/80">{t.subtitle}</p>
+                <p className="truncate text-xs opacity-75">{t.subtitle}</p>
               </div>
             </div>
 
@@ -342,7 +343,7 @@ export function AiAgentLauncher() {
                   onClick={handleReset}
                   aria-label={t.resetLabel}
                   title={t.resetLabel}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white transition-colors hover:bg-white/22"
+                  className="ai-chip-btn inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors"
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -354,7 +355,7 @@ export function AiAgentLauncher() {
                   launcherBtnRef.current?.focus();
                 }}
                 aria-label={t.closeLabel}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white transition-colors hover:bg-white/22"
+                className="ai-chip-btn inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -362,9 +363,9 @@ export function AiAgentLauncher() {
           </div>
 
           {/* Conversation Body */}
-          <div className="flex max-h-[360px] flex-col gap-3 overflow-y-auto bg-soft px-4 py-4">
+          <div className="ai-panel-body flex max-h-[360px] flex-col gap-3 overflow-y-auto px-4 py-4">
             {/* Welcome Bubble */}
-            <div className="max-w-[92%] rounded-2xl rounded-tl-md border border-line bg-card px-4 py-3 text-xs leading-relaxed text-ink shadow-xs sm:text-sm">
+            <div className="ai-bubble-bot max-w-[92%] rounded-2xl rounded-tl-md border px-4 py-3 text-xs leading-relaxed shadow-xs sm:text-sm">
               {t.welcome}
             </div>
 
@@ -381,7 +382,7 @@ export function AiAgentLauncher() {
                       type="button"
                       disabled={isLoading}
                       onClick={() => void handleSend(prompt)}
-                      className="btn-press rounded-full border border-line bg-card px-3.5 py-1.5 text-left text-xs font-semibold text-brand transition-colors hover:border-line-brand hover:bg-sky disabled:opacity-50"
+                      className="btn-press ai-chip-btn rounded-full border px-3.5 py-1.5 text-left text-xs font-semibold transition-colors disabled:opacity-50"
                     >
                       {prompt}
                     </button>
@@ -401,10 +402,10 @@ export function AiAgentLauncher() {
                 <div
                   className={
                     msg.role === "user"
-                      ? "max-w-[85%] rounded-2xl rounded-tr-md bg-jelajahin-blue px-4 py-2.5 text-xs leading-relaxed font-medium text-white sm:text-sm"
+                      ? "ai-bubble-user max-w-[85%] rounded-2xl rounded-tr-md px-4 py-2.5 text-xs leading-relaxed font-medium sm:text-sm"
                       : msg.isError
                         ? "badge-red max-w-[92%] rounded-2xl rounded-tl-md border px-4 py-3 text-xs leading-relaxed sm:text-sm"
-                        : "max-w-[92%] rounded-2xl rounded-tl-md border border-line bg-card px-4 py-3 text-xs leading-relaxed text-ink shadow-xs sm:text-sm"
+                        : "ai-bubble-bot max-w-[92%] rounded-2xl rounded-tl-md border px-4 py-3 text-xs leading-relaxed shadow-xs sm:text-sm"
                   }
                 >
                   {msg.role === "assistant" && !msg.isError ? (
@@ -421,7 +422,7 @@ export function AiAgentLauncher() {
                         key={`${msg.id}-${link.href}`}
                         href={link.href}
                         onClick={() => setOpen(false)}
-                        className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-brand transition-colors hover:border-line-brand hover:bg-sky"
+                        className="ai-chip-btn inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
                       >
                         {getLinkLabel(link.key)}
                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -437,16 +438,16 @@ export function AiAgentLauncher() {
               <div
                 role="status"
                 aria-live="polite"
-                className="inline-flex max-w-[80%] items-center gap-2.5 self-start rounded-2xl rounded-tl-md border border-line bg-card px-4 py-2.5 text-xs font-medium text-ink-muted shadow-xs"
+                className="ai-bubble-bot inline-flex max-w-[80%] items-center gap-2.5 self-start rounded-2xl rounded-tl-md border px-4 py-2.5 text-xs font-medium text-ink-muted shadow-xs"
               >
                 <span className="inline-flex items-center gap-1" aria-hidden="true">
-                  <span className="h-1.5 w-1.5 rounded-full bg-brand motion-safe:animate-bounce" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#0ea5e9] motion-safe:animate-bounce" />
                   <span
-                    className="h-1.5 w-1.5 rounded-full bg-brand motion-safe:animate-bounce"
+                    className="h-1.5 w-1.5 rounded-full bg-[#0ea5e9] motion-safe:animate-bounce"
                     style={{ animationDelay: "120ms" }}
                   />
                   <span
-                    className="h-1.5 w-1.5 rounded-full bg-brand motion-safe:animate-bounce"
+                    className="h-1.5 w-1.5 rounded-full bg-[#0ea5e9] motion-safe:animate-bounce"
                     style={{ animationDelay: "240ms" }}
                   />
                 </span>
@@ -473,13 +474,13 @@ export function AiAgentLauncher() {
               disabled={isLoading}
               placeholder={t.inputPlaceholder}
               aria-label={t.inputPlaceholder}
-              className="min-h-[42px] min-w-0 flex-1 rounded-full border border-line-input bg-surface-input px-4 text-sm text-ink placeholder:text-ink-muted focus:border-line-brand focus:outline-none disabled:opacity-65"
+              className="min-h-[42px] min-w-0 flex-1 rounded-full border border-[#7dd3fc] bg-surface-input px-4 text-sm text-ink placeholder:text-ink-muted focus:border-[#0ea5e9] focus:ring-2 focus:ring-[#38bdf8]/25 focus:outline-none disabled:opacity-65"
             />
             <button
               type="submit"
               disabled={!draft.trim() || isLoading}
               aria-label={t.sendLabel}
-              className="btn-press inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-jelajahin-blue text-white transition-opacity hover:bg-[var(--brand-solid-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+              className="btn-press inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-[#0ea5e9] text-white shadow-xs transition-colors hover:bg-[#0284c7] disabled:cursor-not-allowed disabled:bg-[#e0f2fe] disabled:text-[#64748b]"
             >
               <SendHorizontal className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -492,10 +493,10 @@ export function AiAgentLauncher() {
         {!open ? (
           <span
             aria-hidden="true"
-            className="pointer-events-none hidden translate-x-1 rounded-full border border-line bg-card/95 px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-ink opacity-0 shadow-md backdrop-blur-md transition-all duration-200 sm:inline-flex sm:items-center sm:gap-1.5 group-hover:translate-x-0 group-hover:opacity-100"
+            className="pointer-events-none hidden translate-x-1 rounded-full border border-[#bae6fd] bg-white px-3.5 py-1.5 text-xs font-bold whitespace-nowrap text-[#0f2347] opacity-0 shadow-md transition-all duration-200 sm:inline-flex sm:items-center sm:gap-1.5 group-hover:translate-x-0 group-hover:opacity-100"
           >
             <Sparkles
-              className="h-3.5 w-3.5 shrink-0 text-[#FFB800]"
+              className="h-3.5 w-3.5 shrink-0 text-[#0ea5e9]"
               aria-hidden="true"
             />
             {t.tooltip}
@@ -511,7 +512,7 @@ export function AiAgentLauncher() {
             aria-controls={open ? panelId : undefined}
             aria-label={open ? t.closeLabel : t.openLabel}
             title={open ? t.closeLabel : t.tooltip}
-            className="ai-fab-btn relative inline-flex h-14 w-14 items-center justify-center overflow-hidden rounded-full text-white ring-2 ring-white/85 sm:h-15 sm:w-15"
+            className="ai-fab-btn relative inline-flex h-14 w-14 items-center justify-center overflow-hidden rounded-full sm:h-15 sm:w-15"
           >
             {open ? (
               <X
@@ -525,7 +526,8 @@ export function AiAgentLauncher() {
                 width={64}
                 height={64}
                 priority
-                className="h-full w-full scale-[1.16] object-cover object-center transition-transform duration-300 group-hover:scale-[1.22]"
+                unoptimized
+                className="h-full w-full scale-[1.08] object-contain object-center p-1 transition-transform duration-300 group-hover:scale-[1.15]"
               />
             )}
           </button>

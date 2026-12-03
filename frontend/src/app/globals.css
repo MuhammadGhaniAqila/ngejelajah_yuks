@@ -649,23 +649,75 @@ dialog::backdrop {
 }
 
 .ai-fab-btn {
-  background: linear-gradient(140deg, #0033a0 0%, #1d54cc 58%, #0284c7 100%);
-  box-shadow:
-    0 12px 28px -6px rgba(0, 51, 160, 0.45),
-    0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+  background: light-dark(#ffffff, #132544);
+  color: light-dark(#0f2347, #ffffff);
+  border: 2px solid light-dark(#7dd3fc, #38bdf8);
+  box-shadow: light-dark(
+    0 10px 26px -6px rgba(14, 165, 233, 0.32),
+    0 12px 28px -6px rgba(6, 182, 212, 0.42)
+  );
   transition:
     transform 220ms var(--ease-out),
     box-shadow 220ms var(--ease-out),
-    filter 200ms ease;
+    border-color 200ms ease;
 }
 
 @media (hover: hover) {
   .ai-fab-btn:hover {
     transform: translateY(-2px) scale(1.03);
-    box-shadow:
-      0 16px 34px -6px rgba(0, 51, 160, 0.56),
-      0 0 0 1px rgba(255, 255, 255, 0.28) inset;
+    border-color: light-dark(#38bdf8, #7dd3fc);
+    box-shadow: light-dark(
+      0 14px 32px -6px rgba(14, 165, 233, 0.44),
+      0 16px 34px -6px rgba(56, 189, 248, 0.56)
+    );
   }
+}
+
+.ai-panel-shell {
+  background-color: light-dark(#ffffff, #0d182d);
+  border-color: light-dark(#bae6fd, #264366);
+  box-shadow: light-dark(
+    0 24px 52px -14px rgba(14, 165, 233, 0.25),
+    0 24px 52px -14px rgba(2, 6, 23, 0.72)
+  );
+}
+
+.ai-panel-header {
+  background: linear-gradient(
+    122deg,
+    light-dark(#dff4fe, #0f1f3c) 0%,
+    light-dark(#eef8ff, #13294e) 55%,
+    light-dark(#cfeafe, #0f2c4f) 100%
+  );
+  border-bottom: 1px solid light-dark(#bae6fd, #264366);
+  color: light-dark(#0f2347, #f1f5f9);
+}
+
+.ai-panel-body {
+  background-color: light-dark(#ffffff, #0d182d);
+}
+
+.ai-bubble-bot {
+  background-color: light-dark(#f0f9ff, #152544);
+  border-color: light-dark(#bae6fd, #27446b);
+  color: light-dark(#0f2347, #f1f5f9);
+}
+
+.ai-bubble-user {
+  background: linear-gradient(135deg, #0ea5e9 0%, #38bdf8 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px -8px rgba(14, 165, 233, 0.45);
+}
+
+.ai-chip-btn {
+  background-color: light-dark(#ffffff, #152544);
+  border-color: light-dark(#bae6fd, #27446b);
+  color: light-dark(#0284c7, #7dd3fc);
+}
+
+.ai-chip-btn:hover {
+  background-color: light-dark(#e0f2fe, #1c335c);
+  border-color: light-dark(#7dd3fc, #38bdf8);
 }
 
 .ai-fab-btn:active {

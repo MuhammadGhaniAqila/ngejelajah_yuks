@@ -257,14 +257,14 @@ export function saveDemoAntrean(items: AntreanVirtual[]): void {
 export function registerDemoUser(payload: {
   nama_lengkap: string;
   email: string;
-  nik: string;
+  nik?: string | null;
   no_wa: string;
 }): { token: string; user: User } {
   const newUser: User = {
     id: Date.now(),
     nama_lengkap: payload.nama_lengkap,
     email: payload.email,
-    nik: payload.nik,
+    nik: payload.nik ?? null,
     no_wa: payload.no_wa,
     role: "wisatawan",
   };

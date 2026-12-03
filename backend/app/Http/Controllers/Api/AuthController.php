@@ -17,7 +17,7 @@ class AuthController extends Controller
             'nama_lengkap' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
-            'nik' => ['required', 'digits:16'],
+            'nik' => ['nullable', 'digits:16'],
             'no_wa' => ['required', 'string', 'min:9', 'max:20'],
         ], [
             'email.unique' => 'Email tersebut sudah terdaftar.',
@@ -29,7 +29,7 @@ class AuthController extends Controller
             'name' => $validated['nama_lengkap'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'nik' => $validated['nik'],
+            'nik' => $validated['nik'] ?? null,
             'no_wa' => $validated['no_wa'],
             'role' => 'wisatawan',
             'is_active' => true,
