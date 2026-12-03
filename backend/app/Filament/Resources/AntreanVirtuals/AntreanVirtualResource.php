@@ -13,6 +13,7 @@ use BackedEnum;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class AntreanVirtualResource extends OperatorResource
 {
@@ -24,7 +25,18 @@ class AntreanVirtualResource extends OperatorResource
 
     protected static ?string $pluralModelLabel = 'Antrean Virtual';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string | UnitEnum | null $navigationGroup = 'Operasional';
+
+    protected static ?int $navigationSort = 2;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedQueueList;
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = AntreanVirtual::whereIn('status_antrean', ['Menunggu', 'Dipanggil'])->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
 
     public static function form(Schema $schema): Schema
     {

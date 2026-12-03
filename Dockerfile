@@ -1,14 +1,21 @@
 # syntax=docker/dockerfile:1
 
-# Stage 1: Build Laravel/Filament Vite assets
+# Stage 1: Install Composer vendor dependencies (needed by Filament Vite theme & PHP runtime)
+FROM composer:2 AS backend-vendor
+WORKDIR /app/backend
+COPY backend/composer.json backend/composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts --ignore-platform-reqs
+
+# Stage 2: Build Laravel & Filament custom Vite theme assets
 FROM node:22-bookworm-slim AS backend-assets
 WORKDIR /app/backend
 COPY backend/package.json ./
 RUN npm install
 COPY backend/ ./
+COPY --from=backend-vendor /app/backend/vendor ./vendor
 RUN npm run build
 
-# Stage 2: Build Next.js frontend configured for unified same-origin (/api, /admin)
+# Stage 3: Build Next.js frontend configured for unified same-origin (/api, /admin)
 FROM node:22-bookworm-slim AS frontend-build
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./

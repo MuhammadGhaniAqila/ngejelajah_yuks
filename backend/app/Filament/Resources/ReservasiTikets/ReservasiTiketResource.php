@@ -13,6 +13,7 @@ use BackedEnum;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class ReservasiTiketResource extends OperatorResource
 {
@@ -24,7 +25,18 @@ class ReservasiTiketResource extends OperatorResource
 
     protected static ?string $pluralModelLabel = 'Reservasi Tiket';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string | UnitEnum | null $navigationGroup = 'Operasional';
+
+    protected static ?int $navigationSort = 3;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = ReservasiTiket::count();
+
+        return $count > 0 ? (string) $count : null;
+    }
 
     public static function form(Schema $schema): Schema
     {

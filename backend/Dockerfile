@@ -1,7 +1,15 @@
+FROM composer:2 AS vendor
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts --ignore-platform-reqs
+
 FROM node:22-alpine AS assets
 WORKDIR /app
+COPY package.json ./
+RUN npm install
 COPY . .
-RUN npm install && npm run build
+COPY --from=vendor /app/vendor ./vendor
+RUN npm run build
 
 FROM php:8.4-apache
 

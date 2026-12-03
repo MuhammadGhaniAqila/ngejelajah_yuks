@@ -2,16 +2,17 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Widgets\AdminAccountStatsWidget;
-use App\Filament\Widgets\RecentLoginLogsWidget;
+use App\Filament\Widgets\JelajahinDashboardOverview;
 use App\Models\User;
+use BackedEnum;
 use Filament\Pages\Dashboard as BaseDashboard;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 
 class Dashboard extends BaseDashboard
 {
+    protected static string | BackedEnum | null $navigationIcon = Heroicon::OutlinedHome;
+
     public function getTitle(): string | Htmlable
     {
         $user = auth()->user();
@@ -32,38 +33,25 @@ class Dashboard extends BaseDashboard
         $user = auth()->user();
 
         if ($user instanceof User && $user->isAdmin()) {
-            return 'Akses penuh seluruh manajemen operasional, konten kawasan, database akun pengguna, dan pemantauan aktivitas login.';
+            return 'Selamat datang kembali di panel Admin Jelajahin — pantau operasional, reservasi, antrean, dan pengguna.';
         }
 
         if ($user instanceof User && $user->isOperator()) {
-            return 'Kelola operasional wahana, antrean virtual, kuota harian, reservasi tiket, promo, acara, dan konten kawasan.';
+            return 'Selamat datang kembali di panel Operator Jelajahin — kelola wahana, antrean virtual, dan kuota harian.';
         }
 
-        return null;
+        return 'Selamat datang kembali di dashboard Jelajahin.';
     }
 
     public function getColumns(): int | array
     {
-        $user = auth()->user();
-
-        return ($user instanceof User && $user->isAdmin()) ? 1 : 2;
+        return 1;
     }
 
     public function getWidgets(): array
     {
-        $user = auth()->user();
-
-        if ($user instanceof User && $user->isAdmin()) {
-            return [
-                AccountWidget::class,
-                AdminAccountStatsWidget::class,
-                RecentLoginLogsWidget::class,
-            ];
-        }
-
         return [
-            AccountWidget::class,
-            FilamentInfoWidget::class,
+            JelajahinDashboardOverview::class,
         ];
     }
 }

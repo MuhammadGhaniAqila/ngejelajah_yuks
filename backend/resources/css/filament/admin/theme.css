@@ -1,0 +1,391 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/* ==========================================================================
+   Jelajahin Admin & Operator Panel Theme
+   Modeled after 21st.dev/@uniquesonu/dashboard-with-collapsible-sidebar
+   Unified with Jelajahin Website Lumi Sky-Aqua Blue Palette (#0ea5e9 / #0284c7)
+   ========================================================================== */
+
+.fi-body {
+    background-color: #f8fbff !important;
+    color: #0f2347;
+}
+
+.dark .fi-body {
+    background-color: #0b1220 !important;
+    color: #f1f5f9;
+}
+
+/* Full-height crisp collapsible sidebar */
+.fi-sidebar {
+    background-color: #ffffff !important;
+    border-inline-end: 1px solid #e2eef8;
+    transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.dark .fi-sidebar {
+    background-color: #0f182a !important;
+    border-inline-end: 1px solid #1e2f4f;
+}
+
+.fi-sidebar-header {
+    height: auto !important;
+    min-height: 3.75rem;
+    padding: 0.65rem 0.9rem !important;
+    border-bottom: 1px solid #eaf2fa;
+    justify-content: space-between !important;
+    gap: 0.5rem;
+}
+
+.fi-sidebar-header .fi-logo {
+    margin-inline-start: 0 !important;
+    height: auto !important;
+}
+
+.dark .fi-sidebar-header {
+    border-bottom-color: #1e2f4f;
+}
+
+/* Hide Filament's raw top collapse icons on desktop; use our Lumi toggle button right beside the logo */
+@media (min-width: 1024px) {
+    .fi-sidebar-open-collapse-sidebar-btn,
+    .fi-sidebar-close-collapse-sidebar-btn {
+        display: none !important;
+    }
+
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-header {
+        justify-content: center !important;
+        padding-inline: 0.5rem !important;
+    }
+}
+
+/* Compact, single-screen sidebar spacing without unnecessary scrollbars */
+.fi-sidebar-nav {
+    padding: 0.7rem 0.75rem !important;
+    gap: 0.6rem !important;
+    scrollbar-gutter: auto !important;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.fi-sidebar-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.fi-sidebar-nav-groups {
+    margin-inline: 0 !important;
+    gap: 0.6rem !important;
+}
+
+/* Section group divider & crisp uppercase label */
+.fi-sidebar-group {
+    gap: 0.15rem !important;
+}
+
+.fi-sidebar-group + .fi-sidebar-group {
+    padding-top: 0.55rem;
+    border-top: 1px solid #eef5fc;
+}
+
+.dark .fi-sidebar-group + .fi-sidebar-group {
+    border-top-color: #1c2c4a;
+}
+
+.fi-sidebar-group-btn {
+    padding: 0.15rem 0.6rem !important;
+}
+
+.fi-sidebar-group-items {
+    gap: 0.125rem !important;
+}
+
+.fi-sidebar-group-label {
+    font-size: 0.65rem !important;
+    line-height: 1.25rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+    color: #94a3b8 !important;
+}
+
+.dark .fi-sidebar-group-label {
+    color: #64748b !important;
+}
+
+/* Navigation item buttons */
+.fi-sidebar-item-btn {
+    border-radius: 0.65rem !important;
+    padding: 0.42rem 0.7rem !important;
+    gap: 0.7rem !important;
+    transition:
+        background-color 160ms ease,
+        color 160ms ease,
+        box-shadow 160ms ease !important;
+}
+
+.fi-sidebar-item-btn > .fi-icon {
+    color: #64748b !important;
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.dark .fi-sidebar-item-btn > .fi-icon {
+    color: #94a3b8 !important;
+}
+
+.fi-sidebar-item-label {
+    font-size: 0.845rem !important;
+    font-weight: 500 !important;
+    color: #334155 !important;
+}
+
+.dark .fi-sidebar-item-label {
+    color: #cbd5e1 !important;
+}
+
+.fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover {
+    background-color: #f0f9ff !important;
+}
+
+.dark .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover {
+    background-color: rgba(56, 189, 248, 0.09) !important;
+}
+
+/* Active sidebar item: Lumi light sky pill + crisp left accent indicator */
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: #e0f2fe !important;
+    box-shadow: inset 3px 0 0 #0ea5e9;
+}
+
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: rgba(14, 165, 233, 0.16) !important;
+    box-shadow: inset 3px 0 0 #38bdf8;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon,
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label {
+    color: #0284c7 !important;
+    font-weight: 600 !important;
+}
+
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon,
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label {
+    color: #7dd3fc !important;
+}
+
+/* Circular sky-blue sidebar count badges (matching blue 3 & 12 pills in reference) */
+.fi-sidebar-item-badge-ctn .fi-badge {
+    border-radius: 9999px !important;
+    min-width: 1.35rem;
+    justify-content: center;
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+    padding: 0.1rem 0.45rem !important;
+    background-color: #0ea5e9 !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    --tw-ring-color: transparent !important;
+}
+
+.dark .fi-sidebar-item-badge-ctn .fi-badge {
+    background-color: #0284c7 !important;
+    color: #f0f9ff !important;
+}
+
+/* Sidebar footer user menu refinement */
+.fi-sidebar-footer {
+    margin-inline: 0.75rem !important;
+    margin-bottom: 0.5rem !important;
+    padding-top: 0.65rem !important;
+    border-top-color: #eaf2fa !important;
+}
+
+.dark .fi-sidebar-footer {
+    border-top-color: #1e2f4f !important;
+}
+
+/* Main workspace typography & header rhythm */
+.fi-main {
+    padding-top: 1.5rem !important;
+    padding-bottom: 2.5rem !important;
+}
+
+.fi-header {
+    align-items: flex-start !important;
+}
+
+.fi-header-heading {
+    font-size: 1.75rem !important;
+    line-height: 1.2 !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em !important;
+    color: #0f2347 !important;
+}
+
+.dark .fi-header-heading {
+    color: #f8fafc !important;
+}
+
+.fi-header-subheading {
+    margin-top: 0.25rem !important;
+    font-size: 0.9rem !important;
+    color: #64748b !important;
+}
+
+.dark .fi-header-subheading {
+    color: #94a3b8 !important;
+}
+
+/* Elevated Lumi cards, sections, and resource tables */
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-simple-main {
+    border-radius: 1rem !important;
+    background-color: #ffffff !important;
+    border: 1px solid #e2eef8 !important;
+    box-shadow:
+        0 1px 3px rgba(14, 165, 233, 0.04),
+        0 6px 20px -10px rgba(15, 35, 71, 0.08) !important;
+    --tw-ring-color: transparent !important;
+}
+
+.dark .fi-section,
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat,
+.dark .fi-simple-main {
+    background-color: #131f36 !important;
+    border-color: #203354 !important;
+    box-shadow: 0 8px 24px -10px rgba(2, 6, 23, 0.55) !important;
+}
+
+/* Table header soft Lumi sky tint */
+.fi-ta-header-ctn,
+.fi-ta-table thead {
+    background-color: #f5faff !important;
+}
+
+.dark .fi-ta-header-ctn,
+.dark .fi-ta-table thead {
+    background-color: #101b30 !important;
+}
+
+/* Primary buttons match Jelajahin Lumi sky-blue pill polish */
+.fi-btn.fi-color-primary {
+    border-radius: 0.75rem !important;
+    box-shadow: 0 4px 14px -4px rgba(14, 165, 233, 0.45);
+}
+
+/* Reference Dashboard Cards */
+.jlj-dash-card {
+    border-radius: 1rem;
+    background-color: #ffffff;
+    border: 1px solid #e2eef8;
+    box-shadow:
+        0 1px 3px rgba(14, 165, 233, 0.04),
+        0 8px 22px -12px rgba(15, 35, 71, 0.08);
+    transition:
+        transform 180ms ease,
+        box-shadow 180ms ease,
+        border-color 180ms ease;
+}
+
+.dark .jlj-dash-card {
+    background-color: #131f36;
+    border-color: #203354;
+    box-shadow: 0 10px 26px -12px rgba(2, 6, 23, 0.55);
+}
+
+.jlj-dash-kpi:hover {
+    transform: translateY(-2px);
+    border-color: #7dd3fc;
+    box-shadow:
+        0 6px 20px -8px rgba(14, 165, 233, 0.22),
+        0 2px 6px rgba(15, 35, 71, 0.04);
+}
+
+.dark .jlj-dash-kpi:hover {
+    border-color: #38bdf8;
+}
+
+/* Top-right reference utility square icon buttons */
+.jlj-util-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.5rem;
+    width: 2.5rem;
+    border-radius: 0.75rem;
+    border: 1px solid #e2eef8;
+    background-color: #ffffff;
+    color: #475569;
+    box-shadow: 0 1px 2px rgba(15, 35, 71, 0.04);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        color 160ms ease,
+        transform 140ms ease;
+}
+
+.jlj-util-btn:hover {
+    background-color: #f0f9ff;
+    border-color: #7dd3fc;
+    color: #0284c7;
+}
+
+.jlj-util-btn:active {
+    transform: scale(0.96);
+}
+
+.dark .jlj-util-btn {
+    background-color: #131f36;
+    border-color: #223557;
+    color: #cbd5e1;
+}
+
+.dark .jlj-util-btn:hover {
+    background-color: #1a2b4a;
+    border-color: #38bdf8;
+    color: #7dd3fc;
+}
+
+/* Compact Staff Account dropdown button beside Light/Dark toggle */
+.jlj-account-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    height: 2.5rem;
+    padding: 0 0.75rem 0 0.4rem;
+    border-radius: 0.75rem;
+    border: 1px solid #e2eef8;
+    background-color: #ffffff;
+    color: #0f2347;
+    box-shadow: 0 1px 2px rgba(15, 35, 71, 0.04);
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        transform 140ms ease;
+}
+
+.jlj-account-btn:hover {
+    background-color: #f0f9ff;
+    border-color: #7dd3fc;
+}
+
+.jlj-account-btn:active {
+    transform: scale(0.98);
+}
+
+.dark .jlj-account-btn {
+    background-color: #131f36;
+    border-color: #223557;
+    color: #f1f5f9;
+}
+
+.dark .jlj-account-btn:hover {
+    background-color: #1a2b4a;
+    border-color: #38bdf8;
+}
