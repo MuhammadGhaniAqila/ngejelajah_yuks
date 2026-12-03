@@ -15,7 +15,7 @@ class ReservasiController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $reservasi = ReservasiTiket::with('paket')
+        $reservasi = ReservasiTiket::with(['paket', 'kuotaHarian'])
             ->where('user_id', $request->user()->id)
             ->orderByDesc('created_at')
             ->get();
@@ -73,7 +73,7 @@ class ReservasiController extends Controller
             return ReservasiTiket::create([
                 'user_id' => $request->user()->id,
                 'paket_id' => $paket->id,
-                'tanggal_kunjungan' => $validated['tanggal_kunjungan'],
+                'kuota_harian_id' => $kuota->id,
                 'jumlah_tiket' => $validated['jumlah_tiket'],
                 'total_harga' => $paket->harga * $validated['jumlah_tiket'],
                 'metode_pembayaran' => $validated['metode_pembayaran'],
@@ -84,7 +84,7 @@ class ReservasiController extends Controller
             ]);
         });
 
-        $reservasi->load('paket');
+        $reservasi->load(['paket', 'kuotaHarian']);
 
         return response()->json([
             'success' => true,
@@ -107,7 +107,7 @@ class ReservasiController extends Controller
         ]);
 
         $kode = trim($validated['kode']);
-        $reservasi = ReservasiTiket::with(['user', 'paket'])
+        $reservasi = ReservasiTiket::with(['user', 'paket', 'kuotaHarian'])
             ->where('qr_token', $kode)
             ->orWhere('kode_booking', $kode)
             ->first();
@@ -134,7 +134,7 @@ class ReservasiController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Check-in gerbang berhasil. Tiket aktif di kawasan.',
-            'data' => $reservasi->fresh(['user', 'paket']),
+            'data' => $reservasi->fresh(['user', 'paket', 'kuotaHarian']),
         ]);
     }
 }

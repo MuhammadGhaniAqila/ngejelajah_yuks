@@ -16,6 +16,7 @@ class ReservasiTiketsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('kode_booking')
                     ->label('Kode Booking')
@@ -32,8 +33,8 @@ class ReservasiTiketsTable
                 TextColumn::make('paket.nama_paket')
                     ->label('Paket Tiket')
                     ->limit(28),
-                TextColumn::make('tanggal_kunjungan')
-                    ->label('Tanggal')
+                TextColumn::make('kuotaHarian.tanggal')
+                    ->label('Tanggal Kunjungan')
                     ->date('d M Y')
                     ->sortable(),
                 TextColumn::make('jumlah_tiket')
@@ -53,7 +54,9 @@ class ReservasiTiketsTable
                         default => 'gray',
                     }),
                 TextColumn::make('waktu_checkin')
+                    ->label('Check-in')
                     ->dateTime('d M H:i')
+                    ->placeholder('-')
                     ->sortable(),
             ])
             ->filters([

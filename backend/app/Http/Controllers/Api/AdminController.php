@@ -46,6 +46,7 @@ class AdminController extends Controller
         $reservasiTerbaru = ReservasiTiket::with([
             'user:id,name,email,no_wa',
             'paket:id,nama_paket,jatah_antrean_aktif',
+            'kuotaHarian:id,tanggal',
         ])
             ->latest('id')
             ->limit(25)
@@ -54,7 +55,8 @@ class AdminController extends Controller
                 'id' => $r->id,
                 'kode_booking' => $r->kode_booking,
                 'qr_token' => $r->qr_token,
-                'tanggal_kunjungan' => $r->tanggal_kunjungan?->format('Y-m-d') ?? $today,
+                'kuota_harian_id' => $r->kuota_harian_id,
+                'tanggal_kunjungan' => $r->kuotaHarian?->tanggal?->format('Y-m-d') ?? $today,
                 'jumlah_tiket' => $r->jumlah_tiket,
                 'total_harga' => $r->total_harga,
                 'metode_pembayaran' => $r->metode_pembayaran,
@@ -68,7 +70,7 @@ class AdminController extends Controller
             ->values();
 
         $antreanAktifList = AntreanVirtual::with([
-            'user:id,name,email',
+            'reservasi.user:id,name,email',
             'wahana:id,nama_wahana,zona',
         ])
             ->whereIn('status_antrean', ['Menunggu', 'Dipanggil'])
@@ -81,7 +83,7 @@ class AdminController extends Controller
                 'nomor_kloter' => $a->nomor_kloter,
                 'estimasi_tunggu_menit' => $a->estimasi_tunggu_menit,
                 'status_antrean' => $a->status_antrean,
-                'pengunjung_nama' => $a->user?->name ?? 'Pengunjung',
+                'pengunjung_nama' => $a->reservasi?->user?->name ?? 'Pengunjung',
                 'nama_wahana' => $a->wahana?->nama_wahana ?? '-',
                 'zona' => $a->wahana?->zona ?? '-',
             ])

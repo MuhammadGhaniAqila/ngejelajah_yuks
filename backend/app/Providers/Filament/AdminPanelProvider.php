@@ -53,8 +53,6 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 NavigationGroup::make('Operasional')
                     ->collapsible(false),
-                NavigationGroup::make('Konten Kawasan')
-                    ->collapsible(true),
                 NavigationGroup::make('Manajemen Akun')
                     ->collapsible(false),
             ])

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class KuotaHarian extends Model
 {
@@ -22,6 +23,11 @@ class KuotaHarian extends Model
         ];
     }
 
+    public function reservasiTikets(): HasMany
+    {
+        return $this->hasMany(ReservasiTiket::class, 'kuota_harian_id');
+    }
+
     public function getSisaKuotaAttribute(): int
     {
         return max(0, $this->kuota_maksimal - $this->kuota_terpakai);
@@ -30,6 +36,7 @@ class KuotaHarian extends Model
     public function toApiArray(): array
     {
         return [
+            'id' => $this->id,
             'tanggal' => $this->tanggal->format('Y-m-d'),
             'kuota_maksimal' => $this->kuota_maksimal,
             'kuota_terpakai' => $this->kuota_terpakai,

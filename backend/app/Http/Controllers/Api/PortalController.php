@@ -3,13 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Acara;
-use App\Models\BlogPost;
-use App\Models\KulinerFnb;
 use App\Models\KuotaHarian;
 use App\Models\PaketTiket;
-use App\Models\Promo;
-use App\Models\Venue;
 use App\Models\Wahana;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +16,7 @@ class PortalController extends Controller
     public function home(): JsonResponse
     {
         $today = Carbon::today()->format('Y-m-d');
-        $data = Cache::store('file')->remember("portal_home_v2_{$today}", 10, function () use ($today) {
+        $data = Cache::store('file')->remember("portal_home_erd6_{$today}", 10, function () use ($today) {
             $hariIni = KuotaHarian::firstOrCreate(
                 ['tanggal' => $today],
                 [
@@ -50,6 +45,8 @@ class PortalController extends Controller
                 ->values()
                 ->toArray();
 
+            $staticPortal = config('jelajahin_portal', []);
+
             return [
                 'kawasan' => [
                     'nama_kawasan' => 'Jelajahin Theme Park',
@@ -60,16 +57,11 @@ class PortalController extends Controller
                 ],
                 'paket_tiket' => PaketTiket::where('is_active', true)->orderBy('harga')->get()->values()->toArray(),
                 'wahana' => $wahana,
-                'promo' => Promo::where('is_active', true)->orderBy('id')->get()->values()->toArray(),
-                'acara' => Acara::where('is_active', true)->orderBy('id')->get()->values()->toArray(),
-                'venue' => Venue::where('is_active', true)->orderBy('id')->get()->values()->toArray(),
-                'kuliner' => KulinerFnb::where('is_active', true)->orderBy('id')->get()->values()->toArray(),
-                'blog' => BlogPost::where('is_published', true)
-                    ->orderBy('id')
-                    ->get()
-                    ->map(fn (BlogPost $post) => $post->toApiArray())
-                    ->values()
-                    ->all(),
+                'promo' => array_values($staticPortal['promo'] ?? []),
+                'acara' => array_values($staticPortal['acara'] ?? []),
+                'venue' => array_values($staticPortal['venue'] ?? []),
+                'kuliner' => array_values($staticPortal['kuliner'] ?? []),
+                'blog' => array_values($staticPortal['blog'] ?? []),
             ];
         });
 
@@ -81,71 +73,40 @@ class PortalController extends Controller
 
     public function promos(Request $request): JsonResponse
     {
-        $query = Promo::where('is_active', true)->orderBy('id');
-
-        if (($kategori = $request->query('kategori')) && $kategori !== 'Semua') {
-            $query->where('kategori', $kategori);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => $query->get(),
-        ]);
+        return $this->filterStaticCollection('promo', $request->query('kategori'));
     }
 
     public function acaras(Request $request): JsonResponse
     {
-        $query = Acara::where('is_active', true)->orderBy('id');
-
-        if (($kategori = $request->query('kategori')) && $kategori !== 'Semua') {
-            $query->where('kategori', $kategori);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => $query->get(),
-        ]);
+        return $this->filterStaticCollection('acara', $request->query('kategori'));
     }
 
     public function venues(Request $request): JsonResponse
     {
-        $query = Venue::where('is_active', true)->orderBy('id');
-
-        if (($kategori = $request->query('kategori')) && $kategori !== 'Semua') {
-            $query->where('kategori', $kategori);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => $query->get(),
-        ]);
+        return $this->filterStaticCollection('venue', $request->query('kategori'));
     }
 
     public function kuliners(Request $request): JsonResponse
     {
-        $query = KulinerFnb::where('is_active', true)->orderBy('id');
-
-        if (($kategori = $request->query('kategori')) && $kategori !== 'Semua') {
-            $query->where('kategori', $kategori);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => $query->get(),
-        ]);
+        return $this->filterStaticCollection('kuliner', $request->query('kategori'));
     }
 
     public function blogs(Request $request): JsonResponse
     {
-        $query = BlogPost::where('is_published', true)->orderBy('id');
+        return $this->filterStaticCollection('blog', $request->query('kategori'));
+    }
 
-        if (($kategori = $request->query('kategori')) && $kategori !== 'Semua') {
-            $query->where('kategori', $kategori);
+    private function filterStaticCollection(string $key, ?string $kategori): JsonResponse
+    {
+        $items = collect(config("jelajahin_portal.{$key}", []));
+
+        if ($kategori && $kategori !== 'Semua') {
+            $items = $items->where('kategori', $kategori);
         }
 
         return response()->json([
             'success' => true,
-            'data' => $query->get()->map(fn (BlogPost $post) => $post->toApiArray())->values(),
+            'data' => $items->values()->all(),
         ]);
     }
 }

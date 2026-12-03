@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AntreanVirtual extends Model
 {
     protected $fillable = [
-        'user_id',
         'reservasi_id',
         'wahana_id',
         'nomor_antrean',
@@ -29,11 +28,6 @@ class AntreanVirtual extends Model
         ];
     }
 
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
-
     public function reservasi(): BelongsTo
     {
         return $this->belongsTo(ReservasiTiket::class, 'reservasi_id');
@@ -41,6 +35,6 @@ class AntreanVirtual extends Model
 
     public function wahana(): BelongsTo
     {
-        return $this->belongsTo(Wahana::class);
+        return $this->belongsTo(Wahana::class, 'wahana_id');
     }
 }

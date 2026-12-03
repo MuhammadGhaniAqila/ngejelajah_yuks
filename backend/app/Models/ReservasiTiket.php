@@ -11,7 +11,7 @@ class ReservasiTiket extends Model
     protected $fillable = [
         'user_id',
         'paket_id',
-        'tanggal_kunjungan',
+        'kuota_harian_id',
         'jumlah_tiket',
         'total_harga',
         'metode_pembayaran',
@@ -22,10 +22,13 @@ class ReservasiTiket extends Model
         'waktu_checkin',
     ];
 
+    protected $appends = [
+        'tanggal_kunjungan',
+    ];
+
     protected function casts(): array
     {
         return [
-            'tanggal_kunjungan' => 'date:Y-m-d',
             'jumlah_tiket' => 'integer',
             'total_harga' => 'integer',
             'waktu_checkin' => 'datetime',
@@ -34,7 +37,7 @@ class ReservasiTiket extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function paket(): BelongsTo
@@ -42,8 +45,18 @@ class ReservasiTiket extends Model
         return $this->belongsTo(PaketTiket::class, 'paket_id');
     }
 
+    public function kuotaHarian(): BelongsTo
+    {
+        return $this->belongsTo(KuotaHarian::class, 'kuota_harian_id');
+    }
+
     public function antreanVirtuals(): HasMany
     {
         return $this->hasMany(AntreanVirtual::class, 'reservasi_id');
+    }
+
+    public function getTanggalKunjunganAttribute(): ?string
+    {
+        return $this->kuotaHarian?->tanggal?->format('Y-m-d');
     }
 }
