@@ -1,13 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Building2,
   Calendar,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Compass,
   MapPin,
@@ -26,12 +23,11 @@ import {
 } from "@/components/PortalDetailDialog";
 import { RideDetailDialog } from "@/components/RideDetailDialog";
 import { CrowdBadge, LampuBadge } from "@/components/StatusBadges";
+import { HeroCarousel } from "@/components/ui/hero-carousel";
 import { api, formatRupiah } from "@/lib/api";
 import {
   formatCategoryName,
-  formatCrowdName,
   formatQuotaNumber,
-  formatStatusLabel,
   formatZoneName,
   getCopy,
   localizeAcara,
@@ -60,7 +56,6 @@ export default function HomePage() {
   const lang = useLang();
   const copy = useMemo(() => getCopy(lang), [lang]);
   const t = copy.home;
-  const ui = copy.ui;
 
   const [kawasan, setKawasan] = useState<KawasanInfo | null>(null);
   const [paketList, setPaketList] = useState<PaketTiket[]>([]);
@@ -70,7 +65,6 @@ export default function HomePage() {
   const [venueList, setVenueList] = useState<VenueItem[]>([]);
   const [fnbList, setFnbList] = useState<FnbItem[]>([]);
   const [blogList, setBlogList] = useState<BlogPost[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
   const [activeZona, setActiveZona] =
     useState<(typeof ZONA_TABS)[number]>("Semua");
   const [resortTab, setResortTab] = useState<"venue" | "fnb">("venue");
@@ -83,14 +77,14 @@ export default function HomePage() {
   const fetchDashboard = useCallback(async () => {
     const bundle = await api.getPortalHome();
     return {
-      kawasanData: bundle.kawasan,
-      paketData: bundle.paket_tiket,
-      wahanaData: bundle.wahana,
-      promoData: bundle.promo,
-      acaraData: bundle.acara,
-      venueData: bundle.venue,
-      fnbData: bundle.kuliner,
-      blogData: bundle.blog,
+      kawasanData: bundle?.kawasan ?? null,
+      paketData: Array.isArray(bundle?.paket_tiket) ? bundle.paket_tiket : [],
+      wahanaData: Array.isArray(bundle?.wahana) ? bundle.wahana : [],
+      promoData: Array.isArray(bundle?.promo) ? bundle.promo : [],
+      acaraData: Array.isArray(bundle?.acara) ? bundle.acara : [],
+      venueData: Array.isArray(bundle?.venue) ? bundle.venue : [],
+      fnbData: Array.isArray(bundle?.kuliner) ? bundle.kuliner : [],
+      blogData: Array.isArray(bundle?.blog) ? bundle.blog : [],
     };
   }, []);
 
@@ -163,26 +157,12 @@ export default function HomePage() {
   }, [fetchDashboard]);
 
   const localizedWahanaList = useMemo(
-    () => wahanaList.map((w) => localizeWahana(w, lang)),
+    () =>
+      (Array.isArray(wahanaList) ? wahanaList : []).map((w) =>
+        localizeWahana(w, lang)
+      ),
     [wahanaList, lang]
   );
-
-  const safeIndex =
-    localizedWahanaList.length > 0 ? activeIndex % localizedWahanaList.length : 0;
-  const spotlightRide = localizedWahanaList[safeIndex] ?? null;
-
-  const rotatedSlides = useMemo(() => {
-    if (localizedWahanaList.length === 0) return [];
-    return localizedWahanaList.map((_, offset) => ({
-      ride: localizedWahanaList[(safeIndex + offset) % localizedWahanaList.length],
-      originalIndex: (safeIndex + offset) % localizedWahanaList.length,
-    }));
-  }, [localizedWahanaList, safeIndex]);
-
-  const minTicketPrice = useMemo(() => {
-    if (paketList.length === 0) return 275000;
-    return Math.min(...paketList.map((p) => p.harga));
-  }, [paketList]);
 
   const activeRidesCount = useMemo(
     () =>
@@ -221,281 +201,18 @@ export default function HomePage() {
     [blogList, lang]
   );
 
-  function handlePrevSlide() {
-    if (localizedWahanaList.length === 0) return;
-    setActiveIndex(
-      (prev) => (prev - 1 + localizedWahanaList.length) % localizedWahanaList.length
-    );
-  }
-
-  function handleNextSlide() {
-    if (localizedWahanaList.length === 0) return;
-    setActiveIndex((prev) => (prev + 1) % localizedWahanaList.length);
-  }
-
-  function handleCarouselKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      handlePrevSlide();
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      handleNextSlide();
-    }
-  }
-
-  const spotlightLightText = spotlightRide
-    ? spotlightRide.status_lampu === "Hijau"
-      ? lang === "en"
-        ? "Green"
-        : "Hijau"
-      : spotlightRide.status_lampu === "Merah"
-        ? lang === "en"
-          ? "Red"
-          : "Merah"
-        : "Maintenance"
-    : "";
-
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <Navbar />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
-        {/* Section 1: Bright Jelajahin Royal Blue Hero Showcase Banner */}
-        <section className="border-b border-line bg-soft py-8 md:py-12">
-          <div className="page-shell">
-            <div
-              onKeyDown={handleCarouselKeyDown}
-              className="relative overflow-hidden rounded-3xl bg-[#0033A0] px-6 pt-8 pb-9 text-white shadow-[0_14px_38px_rgba(0,51,160,0.2)] sm:px-10 md:px-12 lg:px-14 md:pt-10 md:pb-10"
-            >
-              <Image
-                src="/photos/hero-jelajahin.jpg"
-                alt=""
-                priority
-                width={1200}
-                height={600}
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
-              />
-              <div
-                aria-hidden="true"
-                className="hero-aurora pointer-events-none absolute inset-0"
-              />
-              <span role="status" aria-live="polite" className="visually-hidden">
-                {spotlightRide
-                  ? ui.slideLive(
-                      safeIndex + 1,
-                      localizedWahanaList.length,
-                      spotlightRide.nama_wahana
-                    )
-                  : ""}
-              </span>
-
-              {/* Top subtle indicator with live operational status */}
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="text-xl font-bold tabular-nums text-white sm:text-2xl">
-                    {String(safeIndex + 1).padStart(2, "0")}
-                  </span>
-                  <span aria-hidden="true" className="h-4 w-px bg-white/35" />
-                  <span className="text-xs font-semibold tracking-wide text-[#E2EEFF] sm:text-sm">
-                    {spotlightRide
-                      ? `${t.heroZonePrefix} ${formatZoneName(spotlightRide.zona, lang)}${t.heroZoneSuffix ? ` ${t.heroZoneSuffix}` : ""}`
-                      : t.heroTagFallback}
-                  </span>
-                </div>
-
-                <Link
-                  href="/pesan"
-                  className="btn-press inline-flex items-center gap-1.5 rounded-full border border-[#FFB800]/60 bg-[#0F2347]/60 px-3.5 py-1.5 text-xs font-semibold text-[#FFF4CC] backdrop-blur-xs transition-colors hover:bg-[#0F2347]/85"
-                >
-                  <ShieldCheck
-                    className="h-3.5 w-3.5 text-[#FFB800]"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {kawasan
-                      ? `${t.parkStatusPrefix} ${formatStatusLabel(kawasan.hari_ini.status_kawasan, lang)} · ${t.quotaRemainingPrefix} ${formatQuotaNumber(kawasan.hari_ini.sisa_kuota, lang)} ${t.quotaRemainingSuffix}`
-                      : "Jelajahin Theme Park · Jakarta"}
-                  </span>
-                </Link>
-              </div>
-
-              <div className="relative z-10 mt-6 grid items-end gap-8 md:grid-cols-12">
-                {/* Left Spotlight Content */}
-                <div className="min-w-0 md:col-span-5">
-                  <h1
-                    className="text-4xl leading-none font-extrabold tracking-tight text-[#FFB800] uppercase sm:text-5xl"
-                    style={{ fontFamily: "var(--font-display)" }}
-                  >
-                    {spotlightRide
-                      ? spotlightRide.nama_wahana
-                      : "JELAJAHIN THEME PARK"}
-                  </h1>
-
-                  <p className="mt-3 text-xs font-medium text-[#E2EEFF] sm:text-sm">
-                    {spotlightRide
-                      ? `${formatZoneName(spotlightRide.zona, lang)}  •  ${t.minPrefix} ${spotlightRide.tinggi_minimal_cm} cm  •  ${t.durationLabel} ${spotlightRide.durasi_menit} ${t.minutesShort}`
-                      : t.heroSubtitleFallback}
-                  </p>
-
-                  <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white">
-                      <Clock
-                        className="h-3.5 w-3.5 text-[#FFB800]"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        {spotlightRide
-                          ? `${t.lightLabel} ${spotlightLightText} | ${formatCrowdName(spotlightRide.crowd_meter, lang)}`
-                          : kawasan
-                            ? `${kawasan.jam_buka} - ${kawasan.jam_tutup} WIB`
-                            : "09:00 - 18:00 WIB"}
-                      </span>
-                    </span>
-                    <span className="inline-flex items-center rounded-full bg-[#FFB800] px-4 py-1.5 text-xs font-bold tabular-nums text-[#0F2347]">
-                      {t.startFrom} {formatRupiah(minTicketPrice)} {t.perTicket}
-                    </span>
-                  </div>
-
-                  <p className="mt-4 text-xs leading-relaxed text-[#E2EEFF] sm:text-sm">
-                    {spotlightRide
-                      ? `${spotlightRide.deskripsi} ${t.capacityPrefix} ${spotlightRide.kapasitas_kloter} ${t.seatsPerRound} (${t.runningBatch}: ${spotlightRide.kloter_berjalan}).`
-                      : t.heroDescFallback}
-                  </p>
-
-                  <div className="mt-6 flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      disabled={!spotlightRide}
-                      onClick={() =>
-                        spotlightRide && setSelectedWahana(spotlightRide)
-                      }
-                      className="btn-press inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/80 bg-transparent px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-white hover:text-[#0033A0] disabled:opacity-50 sm:text-sm"
-                    >
-                      {t.rideDetailBtn}
-                    </button>
-                    <Link
-                      href="/pesan"
-                      className="btn-press inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#FFB800] px-6 py-2 text-xs font-bold text-[#0F2347] transition-colors hover:bg-[#F2AA00] sm:text-sm"
-                    >
-                      {t.bookTicketBtn}
-                    </Link>
-                  </div>
-                </div>
-
-                {/* Right Editorial Ride Cards Carousel */}
-                <div className="min-w-0 md:col-span-7">
-                  {loading ? (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {[0, 1, 2].map((i) => (
-                        <div
-                          key={i}
-                          className="h-52 animate-pulse rounded-2xl bg-white/15"
-                        />
-                      ))}
-                    </div>
-                  ) : localizedWahanaList.length === 0 ? (
-                    <div className="rounded-2xl border border-white/25 bg-white/10 p-6 text-sm text-[#E2EEFF]">
-                      {t.noRides}
-                    </div>
-                  ) : (
-                    <div>
-                      <div className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto p-1 lg:gap-5">
-                        {rotatedSlides.map(({ ride, originalIndex }, idx) => {
-                          const isSelected = idx === 0;
-                          return (
-                            <button
-                              key={ride.id}
-                              type="button"
-                              onClick={() => setActiveIndex(originalIndex)}
-                              aria-pressed={isSelected}
-                              className={`btn-press group flex w-48 shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-card text-left text-ink shadow-lg transition-all sm:w-52 lg:w-56 ${
-                                isSelected
-                                  ? "ring-2 ring-[#FFB800]"
-                                  : "opacity-90 hover:opacity-100"
-                              }`}
-                            >
-                              <div className="h-28 w-full border-b border-line sm:h-32">
-                                <PhotoSlot
-                                  src={ride.gambar_url}
-                                  alt={ride.nama_wahana}
-                                  sizes="200px"
-                                />
-                              </div>
-                              <div className="flex flex-1 flex-col justify-between p-3.5">
-                                <div>
-                                  <span className="block text-[11px] font-bold text-brand">
-                                    {lang === "en"
-                                      ? `${formatZoneName(ride.zona, lang)} Zone`
-                                      : `Zona ${ride.zona}`}
-                                  </span>
-                                  <span
-                                    className="mt-0.5 block text-base leading-snug font-bold text-ink"
-                                    style={{
-                                      fontFamily: "var(--font-display)",
-                                    }}
-                                  >
-                                    {ride.nama_wahana}
-                                  </span>
-                                </div>
-                                <span className="mt-2 block text-[11px] font-semibold text-ink-muted">
-                                  {ride.tinggi_minimal_cm > 0
-                                    ? `${t.minPrefix} ${ride.tinggi_minimal_cm} cm`
-                                    : t.allHeightShort}{" "}
-                                  · {formatCrowdName(ride.crowd_meter, lang)}
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className="mt-4 flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={handlePrevSlide}
-                          aria-label={t.prevRide}
-                          className="btn-press inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/60 bg-white/10 text-white transition-colors hover:bg-white hover:text-[#0033A0]"
-                        >
-                          <ChevronLeft
-                            className="h-5 w-5"
-                            aria-hidden="true"
-                          />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleNextSlide}
-                          aria-label={t.nextRide}
-                          className="btn-press inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/60 bg-white/10 text-white transition-colors hover:bg-white hover:text-[#0033A0]"
-                        >
-                          <ChevronRight
-                            className="h-5 w-5"
-                            aria-hidden="true"
-                          />
-                        </button>
-                        <span className="ml-2 text-xs font-semibold tabular-nums text-[#E2EEFF]">
-                          {String(safeIndex + 1).padStart(2, "0")} /{" "}
-                          {String(localizedWahanaList.length).padStart(2, "0")}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-7 h-1 w-full overflow-hidden rounded-full bg-white/20">
-                <div
-                  className="h-full rounded-full bg-[#FFB800] transition-all duration-300"
-                  style={{
-                    width:
-                      localizedWahanaList.length > 0
-                        ? `${((safeIndex + 1) / localizedWahanaList.length) * 100}%`
-                        : "25%",
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* Section 1: Editorial Filmstrip Hero Carousel */}
+        <HeroCarousel
+          rides={localizedWahanaList}
+          onOpenDetail={setSelectedWahana}
+          loading={loading}
+          lang={lang}
+        />
 
         {/* Section 2: Quick Utility Pills + Trip Planner Bar */}
         <section className="border-b border-line bg-canvas py-8 md:py-10">

@@ -21,7 +21,7 @@ class PortalController extends Controller
     public function home(): JsonResponse
     {
         $today = Carbon::today()->format('Y-m-d');
-        $data = Cache::store('file')->remember("portal_home_{$today}", 10, function () use ($today) {
+        $data = Cache::store('file')->remember("portal_home_v2_{$today}", 10, function () use ($today) {
             $hariIni = KuotaHarian::firstOrCreate(
                 ['tanggal' => $today],
                 [
@@ -36,7 +36,8 @@ class PortalController extends Controller
                 ->limit(14)
                 ->get()
                 ->map(fn (KuotaHarian $k) => $k->toApiArray())
-                ->values();
+                ->values()
+                ->all();
 
             $wahana = Wahana::query()
                 ->withCount([
@@ -45,7 +46,9 @@ class PortalController extends Controller
                     },
                 ])
                 ->orderBy('id')
-                ->get();
+                ->get()
+                ->values()
+                ->toArray();
 
             return [
                 'kawasan' => [
@@ -55,17 +58,18 @@ class PortalController extends Controller
                     'hari_ini' => $hariIni->toApiArray(),
                     'kalender_kuota' => $kalender,
                 ],
-                'paket_tiket' => PaketTiket::where('is_active', true)->orderBy('harga')->get(),
+                'paket_tiket' => PaketTiket::where('is_active', true)->orderBy('harga')->get()->values()->toArray(),
                 'wahana' => $wahana,
-                'promo' => Promo::where('is_active', true)->orderBy('id')->get(),
-                'acara' => Acara::where('is_active', true)->orderBy('id')->get(),
-                'venue' => Venue::where('is_active', true)->orderBy('id')->get(),
-                'kuliner' => KulinerFnb::where('is_active', true)->orderBy('id')->get(),
+                'promo' => Promo::where('is_active', true)->orderBy('id')->get()->values()->toArray(),
+                'acara' => Acara::where('is_active', true)->orderBy('id')->get()->values()->toArray(),
+                'venue' => Venue::where('is_active', true)->orderBy('id')->get()->values()->toArray(),
+                'kuliner' => KulinerFnb::where('is_active', true)->orderBy('id')->get()->values()->toArray(),
                 'blog' => BlogPost::where('is_published', true)
                     ->orderBy('id')
                     ->get()
                     ->map(fn (BlogPost $post) => $post->toApiArray())
-                    ->values(),
+                    ->values()
+                    ->all(),
             ];
         });
 
