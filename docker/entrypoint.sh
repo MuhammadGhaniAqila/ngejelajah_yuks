@@ -68,6 +68,17 @@ if [ "${FORCE_INSTALL_ERD_DB:-false}" = "true" ] || [ "$DB_READY" = "no" ]; then
   php artisan jelajahin:install-db --seed
 else
   echo "[unified] Existing 6-table 3NF schema detected; preserving live records."
+  php -r '
+  require "vendor/autoload.php";
+  $app = require "bootstrap/app.php";
+  $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+  Illuminate\Support\Facades\Schema::dropIfExists("migrations");
+  $tables = array_map(
+      fn ($r) => $r->tablename,
+      Illuminate\Support\Facades\DB::select("SELECT tablename FROM pg_tables WHERE schemaname = '\''public'\'' ORDER BY tablename")
+  );
+  echo "[unified] Verified live PostgreSQL tables (" . count($tables) . "): " . implode(", ", $tables) . PHP_EOL;
+  '
   if [ "${AUTO_SEED:-auto}" = "auto" ]; then
     IS_EMPTY="$(php -r '
     require "vendor/autoload.php";
