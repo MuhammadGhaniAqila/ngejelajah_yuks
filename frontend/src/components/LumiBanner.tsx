@@ -1,35 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Mic, Square } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUp } from "lucide-react";
 import { openLumiChat } from "@/components/AiAgentLauncher";
-import {
-  HandoffBeam,
-  createSimulatedVoice,
-  type BeamPhase,
-} from "@/components/ui/handoff-beam";
-
-interface SpeechRecognitionResultItem {
-  transcript: string;
-}
-
-interface SpeechRecognitionEventLike {
-  results: ArrayLike<ArrayLike<SpeechRecognitionResultItem>>;
-}
-
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  onresult: ((e: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+import { HandoffBeam, type BeamPhase } from "@/components/ui/handoff-beam";
 
 /**
  * Horizontal Lumi AI callout banner positioned directly above the Footer:
@@ -40,83 +15,22 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 export function LumiBanner() {
   const [prompt, setPrompt] = useState("");
   const [focused, setFocused] = useState(false);
-  const [voiceActive, setVoiceActive] = useState(false);
   const [phaseOverride, setPhaseOverride] = useState<BeamPhase | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const lastKeyAtRef = useRef(0);
   const handoffTimerRef = useRef<number | null>(null);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const simulatedVoice = useMemo(() => createSimulatedVoice(17), []);
 
   useEffect(() => {
     return () => {
       if (handoffTimerRef.current !== null) {
         window.clearTimeout(handoffTimerRef.current);
       }
-      recognitionRef.current?.stop();
     };
   }, []);
 
   const derivedPhase: BeamPhase =
-    phaseOverride ??
-    (voiceActive || focused || prompt.trim().length > 0
-      ? "listening"
-      : "idle");
-
-  function stopVoice() {
-    recognitionRef.current?.stop();
-    recognitionRef.current = null;
-    setVoiceActive(false);
-  }
-
-  function handleVoiceToggle() {
-    if (voiceActive) {
-      stopVoice();
-      return;
-    }
-
-    const win = window as Window & {
-      SpeechRecognition?: SpeechRecognitionCtor;
-      webkitSpeechRecognition?: SpeechRecognitionCtor;
-    };
-    const RecognitionCtor =
-      win.SpeechRecognition ?? win.webkitSpeechRecognition;
-
-    setVoiceActive(true);
-    inputRef.current?.focus();
-
-    if (!RecognitionCtor) {
-      return;
-    }
-
-    try {
-      const rec = new RecognitionCtor();
-      rec.lang = "id-ID";
-      rec.interimResults = true;
-      rec.maxAlternatives = 1;
-      rec.onresult = (e) => {
-        const lastIdx = e.results.length - 1;
-        const transcript = e.results[lastIdx]?.[0]?.transcript ?? "";
-        if (transcript) {
-          lastKeyAtRef.current = performance.now();
-          setPrompt(transcript);
-        }
-      };
-      rec.onerror = () => {
-        recognitionRef.current = null;
-        setVoiceActive(false);
-      };
-      rec.onend = () => {
-        recognitionRef.current = null;
-        setVoiceActive(false);
-      };
-      recognitionRef.current = rec;
-      rec.start();
-    } catch {
-      recognitionRef.current = null;
-    }
-  }
+    phaseOverride ?? (focused || prompt.trim().length > 0 ? "listening" : "idle");
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -126,15 +40,10 @@ export function LumiBanner() {
       return;
     }
 
-    if (voiceActive) {
-      stopVoice();
-    }
-
     if (handoffTimerRef.current !== null) {
       window.clearTimeout(handoffTimerRef.current);
     }
 
-    // Brief Handoff Beam shimmer pulse before handing the prompt over to the floating Lumi Agent
     setPhaseOverride("thinking");
     setPrompt("");
     setFocused(false);
@@ -148,9 +57,6 @@ export function LumiBanner() {
   }
 
   function getBeamLevel(): number | [number, number, number] {
-    if (voiceActive) {
-      return simulatedVoice();
-    }
     const elapsed = performance.now() - lastKeyAtRef.current;
     if (lastKeyAtRef.current > 0 && elapsed < 750) {
       const burst = 0.72 * Math.exp(-elapsed / 260);
@@ -265,7 +171,7 @@ export function LumiBanner() {
                   radius={32}
                   reach={24}
                   intensity={1.1}
-                  attract={!focused && !canSend && !voiceActive}
+                  attract={!focused && !canSend}
                   className="lumi-prompt-bar"
                 >
                   <div className="flex min-h-[58px] items-center gap-2 pr-2.5 pl-5 sm:pl-6">
@@ -284,46 +190,17 @@ export function LumiBanner() {
                       className="min-w-0 flex-1 bg-transparent py-3 text-sm font-medium text-[#0f2347] placeholder:text-[#64748b] focus:outline-none sm:text-[15px]"
                     />
 
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={handleVoiceToggle}
-                        aria-pressed={voiceActive}
-                        aria-label={
-                          voiceActive
-                            ? "Hentikan input suara"
-                            : "Gunakan input suara"
-                        }
-                        title={
-                          voiceActive
-                            ? "Hentikan suara"
-                            : "Tanya lewat suara"
-                        }
-                        className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
-                          voiceActive
-                            ? "border-[#06b6d4] bg-[#cffafe] text-[#0e7490]"
-                            : "border-[#bae6fd] bg-[#f0faff] text-[#0284c7] hover:border-[#7dd3fc] hover:bg-[#e0f2fe]"
-                        }`}
-                      >
-                        {voiceActive ? (
-                          <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                        ) : (
-                          <Mic className="h-4 w-4" aria-hidden="true" />
-                        )}
-                      </button>
-
-                      <button
-                        type="submit"
-                        aria-label="Kirim ke Lumi"
-                        className={`btn-press inline-flex h-10 w-10 items-center justify-center rounded-full border transition-all ${
-                          canSend
-                            ? "border-[#0ea5e9] bg-[#0ea5e9] text-white shadow-sm hover:border-[#0284c7] hover:bg-[#0284c7]"
-                            : "border-[#bae6fd] bg-[#eff8ff] text-[#64748b] hover:border-[#7dd3fc] hover:bg-[#e0f2fe] hover:text-[#0284c7]"
-                        }`}
-                      >
-                        <ArrowUp className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-                      </button>
-                    </div>
+                    <button
+                      type="submit"
+                      aria-label="Kirim ke Lumi"
+                      className={`btn-press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all ${
+                        canSend
+                          ? "border-[#0ea5e9] bg-[#0ea5e9] text-white shadow-sm hover:border-[#0284c7] hover:bg-[#0284c7]"
+                          : "border-[#bae6fd] bg-[#eff8ff] text-[#64748b] hover:border-[#7dd3fc] hover:bg-[#e0f2fe] hover:text-[#0284c7]"
+                      }`}
+                    >
+                      <ArrowUp className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                    </button>
                   </div>
                 </HandoffBeam>
               </form>
