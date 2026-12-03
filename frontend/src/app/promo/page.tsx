@@ -12,6 +12,7 @@ import {
   PortalDetailDialog,
   type PortalModalItem,
 } from "@/components/PortalDetailDialog";
+import { GlowCard } from "@/components/ui/spotlight-card";
 import { api } from "@/lib/api";
 import { formatCategoryName, getCopy, localizePromo } from "@/lib/i18n";
 import { useLang } from "@/lib/preferences";
@@ -167,8 +168,10 @@ export default function PromoPage() {
             ) : (
               <div className="stagger-grid mt-8 grid gap-7 md:grid-cols-2 lg:gap-8">
                 {filtered.map((promo) => (
-                  <article
+                  <GlowCard
                     key={promo.id}
+                    as="article"
+                    glowColor="lumi"
                     className="interactive-card group flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                   >
                     <div className="aspect-[16/9] w-full border-b border-line">
@@ -242,7 +245,7 @@ export default function PromoPage() {
                         </div>
                       </div>
                     </div>
-                  </article>
+                  </GlowCard>
                 ))}
               </div>
             )}

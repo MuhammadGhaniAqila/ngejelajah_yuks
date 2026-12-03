@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { X } from "lucide-react";
 import { getCopy } from "@/lib/i18n";
 import { useLang } from "@/lib/preferences";
-import { PhotoSlot } from "./PhotoSlot";
+import { SplitDetailDialog } from "./SplitDetailDialog";
 
 export interface PortalModalItem {
   badge: string;
@@ -29,137 +27,106 @@ export function PortalDetailDialog({
 }) {
   const lang = useLang();
   const t = getCopy(lang).portalDialog;
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
-  const pressedOutsideRef = useRef(false);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (item && !dialog.open) {
-      openerRef.current = document.activeElement as HTMLElement | null;
-      dialog.showModal();
-    } else if (!item && dialog.open) {
-      dialog.close();
+  // Split "label: value" highlights cleanly into key-value boxes/rows when available.
+  const parsedHighlights = (item?.highlights ?? []).map((entry, idx) => {
+    const colonIdx = entry.indexOf(":");
+    if (colonIdx > 0 && colonIdx < 28) {
+      return {
+        label: entry.slice(0, colonIdx).trim(),
+        value: entry.slice(colonIdx + 1).trim(),
+      };
     }
-  }, [item]);
+    return {
+      label: `Info 0${idx + 1}`,
+      value: entry,
+    };
+  });
 
-  function handleDialogClose() {
-    onClose();
-    const opener = openerRef.current;
-    openerRef.current = null;
-    if (opener && opener.isConnected) {
-      window.requestAnimationFrame(() => opener.focus());
-    }
-  }
+  const shortStats = parsedHighlights.filter((h) => h.value.length <= 24);
+  const metaParts = item
+    ? item.meta
+        .split("·")
+        .map((part) => part.trim())
+        .filter(Boolean)
+    : [];
 
-  function isOutsideBounds(e: React.PointerEvent<HTMLDialogElement>) {
-    const dialog = dialogRef.current;
-    if (!dialog) return false;
-    const r = dialog.getBoundingClientRect();
-    return (
-      e.clientX < r.left ||
-      e.clientX > r.right ||
-      e.clientY < r.top ||
-      e.clientY > r.bottom
-    );
-  }
+  const stats = item
+    ? [
+        { label: "Kategori", value: item.badge },
+        ...metaParts.slice(0, 2).map((part, idx) => ({
+          label: idx === 0 ? "Jadwal / Info" : "Detail",
+          value: part,
+        })),
+        ...shortStats.slice(0, 2),
+      ].slice(0, 4)
+    : undefined;
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="portal-dialog-title"
-      {...({ closedby: "any" } as Record<string, string>)}
-      onClose={handleDialogClose}
-      onPointerDown={(e) => {
-        pressedOutsideRef.current = isOutsideBounds(e);
-      }}
-      onPointerUp={(e) => {
-        if (pressedOutsideRef.current && isOutsideBounds(e)) {
-          dialogRef.current?.close();
-        }
-        pressedOutsideRef.current = false;
-      }}
-      className="m-auto max-h-[90dvh] w-[min(94vw,640px)] overflow-y-auto rounded-2xl border border-line bg-card p-0 text-ink shadow-2xl"
+    <SplitDetailDialog
+      open={Boolean(item)}
+      onClose={onClose}
+      titleId="portal-dialog-title"
+      closeAria={t.closeAria}
+      photoSrc={item?.imageUrl}
+      photoAlt={item?.title || ""}
+      photoLabel={item?.photoLabel || t.fallbackLabel}
+      photoTitle={item?.title || ""}
+      photoPill={item?.badge}
+      eyebrow={item ? `${item.badge} · ${item.meta}` : ""}
+      title={item?.title || ""}
+      description={item?.description || ""}
+      stats={stats}
     >
       {item ? (
-        <div>
-          <div className="relative aspect-video w-full border-b border-line">
-            <PhotoSlot
-              src={item.imageUrl}
-              alt={item.title}
-              label={item.photoLabel || t.fallbackLabel}
-              zoomOnGroupHover={false}
-            />
-            <button
-              type="button"
-              onClick={() => dialogRef.current?.close()}
-              aria-label={t.closeAria}
-              className="btn-press absolute top-3 right-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line bg-card/95 text-ink shadow-sm hover:bg-sky"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="p-5 sm:p-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-sky px-3 py-1 text-xs font-bold text-brand">
-                {item.badge}
-              </span>
-              <span className="text-xs font-semibold text-ink-muted">
-                {item.meta}
-              </span>
+        <>
+          {item.paragraphs && item.paragraphs.length > 0 ? (
+            <div className="divide-y divide-line-soft border-y border-line-soft text-xs leading-snug text-ink sm:text-[13px]">
+              {item.paragraphs.slice(0, 3).map((paragraph, idx) => (
+                <div key={idx} className="flex gap-4 py-2">
+                  <span className="w-16 shrink-0 font-medium text-ink-muted tabular-nums">
+                    Bagian {idx + 1}
+                  </span>
+                  <p className="line-clamp-2 flex-1 text-ink-muted">
+                    {paragraph}
+                  </p>
+                </div>
+              ))}
             </div>
+          ) : parsedHighlights.length > 0 ? (
+            <dl className="divide-y divide-line-soft border-y border-line-soft text-xs sm:text-sm">
+              {parsedHighlights.slice(0, 4).map((row) => (
+                <div key={row.label} className="flex items-start gap-4 py-2.5">
+                  <dt className="w-24 shrink-0 font-medium text-ink-muted">
+                    {row.label}
+                  </dt>
+                  <dd className="line-clamp-2 flex-1 text-ink">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
 
-            <h2
-              id="portal-dialog-title"
-              className="mt-3 text-2xl font-bold text-ink"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              {item.title}
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              {item.description}
-            </p>
-
-            {item.paragraphs && item.paragraphs.length > 0 ? (
-              <div className="mt-4 max-w-[68ch] space-y-3 border-t border-line-soft pt-4 text-sm leading-relaxed text-ink">
-                {item.paragraphs.map((p, idx) => (
-                  <p key={idx}>{p}</p>
-                ))}
-              </div>
-            ) : null}
-
-            {item.highlights && item.highlights.length > 0 ? (
-              <ul className="mt-4 space-y-1.5 rounded-xl border border-line bg-soft p-4 text-xs font-medium text-ink">
-                {item.highlights.map((h, idx) => (
-                  <li key={idx}>• {h}</li>
-                ))}
-              </ul>
-            ) : null}
-
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              {item.ctaHref && item.ctaLabel ? (
-                <Link
-                  href={item.ctaHref}
-                  onClick={() => dialogRef.current?.close()}
-                  className="btn-press inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand-solid px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-solid-hover"
-                >
-                  {item.ctaLabel}
-                </Link>
-              ) : null}
+          <div className="mt-auto pt-2">
+            {item.ctaHref && item.ctaLabel ? (
+              <Link
+                href={item.ctaHref}
+                onClick={onClose}
+                className="btn-press inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-brand-solid px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-brand-solid-hover"
+              >
+                {item.ctaLabel}
+              </Link>
+            ) : (
               <button
                 type="button"
-                onClick={() => dialogRef.current?.close()}
-                className="btn-press inline-flex min-h-[44px] items-center justify-center rounded-full border border-line-input px-5 py-2.5 text-sm font-semibold text-ink hover:bg-soft"
+                onClick={onClose}
+                className="btn-press inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-brand-solid px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-brand-solid-hover"
               >
                 {t.close}
               </button>
-            </div>
+            )}
           </div>
-        </div>
+        </>
       ) : null}
-    </dialog>
+    </SplitDetailDialog>
   );
 }

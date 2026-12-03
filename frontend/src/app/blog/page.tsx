@@ -10,6 +10,7 @@ import {
   PortalDetailDialog,
   type PortalModalItem,
 } from "@/components/PortalDetailDialog";
+import { GlowCard } from "@/components/ui/spotlight-card";
 import { api } from "@/lib/api";
 import { formatCategoryName, getCopy, localizeBlog } from "@/lib/i18n";
 import { useLang } from "@/lib/preferences";
@@ -165,8 +166,10 @@ export default function BlogPage() {
             ) : (
               <div className="stagger-grid mt-8 grid gap-7 md:grid-cols-3 lg:gap-8">
                 {filtered.map((post) => (
-                  <article
+                  <GlowCard
                     key={post.id}
+                    as="article"
+                    glowColor="lumi"
                     className="interactive-card group flex flex-col overflow-hidden rounded-2xl border border-line bg-card"
                   >
                     <div className="aspect-video w-full border-b border-line">
@@ -224,7 +227,7 @@ export default function BlogPage() {
                         </button>
                       </footer>
                     </div>
-                  </article>
+                  </GlowCard>
                 ))}
               </div>
             )}

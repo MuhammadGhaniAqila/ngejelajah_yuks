@@ -251,11 +251,10 @@ export default function DaftarPage() {
                     </span>
                   </label>
                   <div
-                    className={`rounded-2xl border bg-soft/75 transition-colors focus-within:bg-canvas focus-within:ring-2 focus-within:ring-brand/15 ${
-                      fieldErrors.nama
-                        ? "border-[#DC2626] focus-within:border-[#DC2626]"
-                        : "border-line-input focus-within:border-line-brand"
-                    }`}
+                    className={`rounded-2xl border bg-soft/75 transition-colors focus-within:bg-canvas focus-within:ring-2 focus-within:ring-brand/15 ${fieldErrors.nama
+                      ? "border-[#DC2626] focus-within:border-[#DC2626]"
+                      : "border-line-input focus-within:border-line-brand"
+                      }`}
                   >
                     <input
                       id="reg-nama"
@@ -301,11 +300,10 @@ export default function DaftarPage() {
                       </span>
                     </label>
                     <div
-                      className={`rounded-2xl border bg-soft/75 transition-colors focus-within:bg-canvas focus-within:ring-2 focus-within:ring-brand/15 ${
-                        fieldErrors.email
-                          ? "border-[#DC2626] focus-within:border-[#DC2626]"
-                          : "border-line-input focus-within:border-line-brand"
-                      }`}
+                      className={`rounded-2xl border bg-soft/75 transition-colors focus-within:bg-canvas focus-within:ring-2 focus-within:ring-brand/15 ${fieldErrors.email
+                        ? "border-[#DC2626] focus-within:border-[#DC2626]"
+                        : "border-line-input focus-within:border-line-brand"
+                        }`}
                     >
                       <input
                         id="reg-email"
@@ -352,11 +350,10 @@ export default function DaftarPage() {
                       </span>
                     </label>
                     <div
-                      className={`rounded-2xl border bg-soft/75 transition-colors focus-within:bg-canvas focus-within:ring-2 focus-within:ring-brand/15 ${
-                        fieldErrors.wa
-                          ? "border-[#DC2626] focus-within:border-[#DC2626]"
-                          : "border-line-input focus-within:border-line-brand"
-                      }`}
+                      className={`rounded-2xl border bg-soft/75 transition-colors focus-within:bg-canvas focus-within:ring-2 focus-within:ring-brand/15 ${fieldErrors.wa
+                        ? "border-[#DC2626] focus-within:border-[#DC2626]"
+                        : "border-line-input focus-within:border-line-brand"
+                        }`}
                     >
                       <input
                         id="reg-wa"
@@ -403,11 +400,10 @@ export default function DaftarPage() {
                     </span>
                   </label>
                   <div
-                    className={`relative rounded-2xl border bg-soft/75 transition-colors focus-within:bg-canvas focus-within:ring-2 focus-within:ring-brand/15 ${
-                      fieldErrors.password
-                        ? "border-[#DC2626] focus-within:border-[#DC2626]"
-                        : "border-line-input focus-within:border-line-brand"
-                    }`}
+                    className={`relative rounded-2xl border bg-soft/75 transition-colors focus-within:bg-canvas focus-within:ring-2 focus-within:ring-brand/15 ${fieldErrors.password
+                      ? "border-[#DC2626] focus-within:border-[#DC2626]"
+                      : "border-line-input focus-within:border-line-brand"
+                      }`}
                   >
                     <input
                       id="reg-password"
@@ -456,9 +452,8 @@ export default function DaftarPage() {
                   </div>
                   <span
                     id="reg-pass-hint"
-                    className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${
-                      password.length >= 8 ? "text-success" : "text-ink-muted"
-                    }`}
+                    className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${password.length >= 8 ? "text-success" : "text-ink-muted"
+                      }`}
                   >
                     {password.length >= 8 ? (
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -491,11 +486,10 @@ export default function DaftarPage() {
                     </span>
                   </label>
                   <div
-                    className={`relative rounded-2xl border bg-soft/75 transition-colors focus-within:bg-canvas focus-within:ring-2 focus-within:ring-brand/15 ${
-                      fieldErrors.confirmPassword
-                        ? "border-[#DC2626] focus-within:border-[#DC2626]"
-                        : "border-line-input focus-within:border-line-brand"
-                    }`}
+                    className={`relative rounded-2xl border bg-soft/75 transition-colors focus-within:bg-canvas focus-within:ring-2 focus-within:ring-brand/15 ${fieldErrors.confirmPassword
+                      ? "border-[#DC2626] focus-within:border-[#DC2626]"
+                      : "border-line-input focus-within:border-line-brand"
+                      }`}
                   >
                     <input
                       id="reg-confirm-password"

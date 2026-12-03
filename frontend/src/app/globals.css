@@ -321,6 +321,81 @@ body {
   }
 }
 
+/* Cursor-tracking Lumi Spotlight Card (inspired by 21st.dev/@jahed/spotlight-card) */
+[data-glow] {
+  --spot-hue: 199;
+  --spot-size: 260px;
+  --spot-border-size: 1.5px;
+  --spot-opacity: 0;
+  position: relative;
+}
+
+[data-glow] > * {
+  position: relative;
+  z-index: 1;
+}
+
+[data-glow]::before,
+[data-glow]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--spot-opacity, 0);
+  transition: opacity 220ms var(--ease-out);
+}
+
+/* Soft ambient sky-aqua radial wash inside the card surface */
+[data-glow]::before {
+  z-index: 0;
+  background: radial-gradient(
+    var(--spot-size) circle at var(--spot-x, -9999px) var(--spot-y, -9999px),
+    hsla(var(--spot-hue), 92%, 62%, 0.13),
+    transparent 68%
+  );
+  background: radial-gradient(
+    var(--spot-size) circle at var(--spot-x, -9999px) var(--spot-y, -9999px),
+    light-dark(
+      hsla(var(--spot-hue), 92%, 62%, 0.13),
+      hsla(var(--spot-hue), 92%, 62%, 0.19)
+    ),
+    transparent 68%
+  );
+}
+
+/* Perimeter-only cursor-tracking Lumi light-blue border spotlight */
+[data-glow]::after {
+  z-index: 2;
+  padding: var(--spot-border-size);
+  background: radial-gradient(
+    calc(var(--spot-size) * 0.9) circle at var(--spot-x, -9999px) var(--spot-y, -9999px),
+    hsla(var(--spot-hue), 92%, 52%, 0.9),
+    hsla(var(--spot-hue), 90%, 66%, 0.24) 45%,
+    transparent 72%
+  );
+  background: radial-gradient(
+    calc(var(--spot-size) * 0.9) circle at var(--spot-x, -9999px) var(--spot-y, -9999px),
+    light-dark(
+      hsla(var(--spot-hue), 92%, 52%, 0.92),
+      hsla(var(--spot-hue), 96%, 68%, 0.95)
+    ),
+    light-dark(
+      hsla(var(--spot-hue), 90%, 66%, 0.25) 45%,
+      hsla(var(--spot-hue), 90%, 62%, 0.22) 45%
+    ),
+    transparent 72%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
 /* Tactile Press Feedback (transform-only, zero reflow) */
 .btn-press {
   transition:
@@ -571,7 +646,7 @@ body {
   animation: nav-pop-in var(--dur-fast) var(--ease-out) both;
 }
 
-/* Native <dialog> modal scroll containment & progressive smooth entrance */
+/* Native <dialog> modal scroll containment & smooth entrance */
 dialog:modal {
   overscroll-behavior: contain;
   transition:
@@ -582,15 +657,103 @@ dialog:modal {
 @starting-style {
   dialog[open]:modal {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: translateY(12px) scale(0.97);
   }
 }
 
 dialog::backdrop {
-  background: rgba(10, 18, 36, 0.68);
-  backdrop-filter: blur(3px);
+  background: rgba(8, 17, 34, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   overflow: hidden;
   overscroll-behavior: contain;
+}
+
+/* Buttery-smooth Split Detail Dialog (zero outer border, GPU 60fps open/close, blurred backdrop fade) */
+dialog.split-detail-dialog {
+  border: 0 !important;
+  outline: none !important;
+  background: transparent;
+  padding: 0;
+  opacity: 0;
+  transform: translateY(18px) scale(0.96);
+  will-change: transform, opacity;
+  transition:
+    opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    overlay 320ms cubic-bezier(0.16, 1, 0.3, 1) allow-discrete,
+    display 320ms cubic-bezier(0.16, 1, 0.3, 1) allow-discrete;
+}
+
+dialog.split-detail-dialog:focus,
+dialog.split-detail-dialog:focus-visible {
+  outline: none !important;
+}
+
+dialog.split-detail-dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  dialog.split-detail-dialog[open] {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+}
+
+dialog.split-detail-dialog::backdrop {
+  background: rgba(6, 14, 28, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition:
+    background-color 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    backdrop-filter 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    -webkit-backdrop-filter 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    overlay 360ms cubic-bezier(0.16, 1, 0.3, 1) allow-discrete,
+    display 360ms cubic-bezier(0.16, 1, 0.3, 1) allow-discrete;
+}
+
+dialog.split-detail-dialog[open]::backdrop {
+  background: rgba(6, 14, 28, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+@starting-style {
+  dialog.split-detail-dialog[open]::backdrop {
+    background: rgba(6, 14, 28, 0);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+}
+
+@keyframes split-detail-photo-in {
+  from {
+    transform: scale(1.07);
+  }
+  to {
+    transform: scale(1.015);
+  }
+}
+
+@keyframes split-detail-copy-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+dialog.split-detail-dialog[open] .split-detail-photo-media {
+  animation: split-detail-photo-in 540ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+dialog.split-detail-dialog[open] .split-detail-copy {
+  animation: split-detail-copy-in 400ms cubic-bezier(0.16, 1, 0.3, 1) 50ms both;
 }
 
 /* Crafter UI style Hero Carousel filmstrip & editorial title transitions */
@@ -752,7 +915,9 @@ dialog::backdrop {
   .hero-copy-enter,
   .signin-animate,
   .signin-slide-right,
-  .signin-testimonial {
+  .signin-testimonial,
+  dialog.split-detail-dialog[open] .split-detail-photo-media,
+  dialog.split-detail-dialog[open] .split-detail-copy {
     animation: none !important;
   }
 
@@ -760,6 +925,11 @@ dialog::backdrop {
   .ai-fab-btn:hover,
   .btn-press:active:not(:disabled) {
     transform: none !important;
+  }
+
+  [data-glow]::before,
+  [data-glow]::after {
+    opacity: 0 !important;
   }
 
   *,

@@ -9,6 +9,7 @@ import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { PhotoSlot } from "@/components/PhotoSlot";
 import { RideDetailDialog } from "@/components/RideDetailDialog";
 import { CrowdBadge, LampuBadge } from "@/components/StatusBadges";
+import { GlowCard } from "@/components/ui/spotlight-card";
 import { api } from "@/lib/api";
 import {
   formatCrowdName,
@@ -291,8 +292,10 @@ function WahanaInner({
                   parsedHeight < item.tinggi_minimal_cm;
 
                 return (
-                  <article
+                  <GlowCard
                     key={item.id}
+                    as="article"
+                    glowColor={heightBlocked ? "red" : "lumi"}
                     className={`interactive-card group flex flex-col overflow-hidden rounded-2xl border bg-card ${
                       heightBlocked ? "border-[#FCA5A5]" : "border-line"
                     }`}
@@ -355,7 +358,7 @@ function WahanaInner({
                         </button>
                       </footer>
                     </div>
-                  </article>
+                  </GlowCard>
                 );
               })}
             </div>

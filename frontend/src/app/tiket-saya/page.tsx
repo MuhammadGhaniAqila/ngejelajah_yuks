@@ -7,6 +7,7 @@ import { Loader2, RefreshCw, Ticket } from "lucide-react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { PageBreadcrumb } from "@/components/PageBreadcrumb";
+import { GlowCard } from "@/components/ui/spotlight-card";
 import { api, ApiError, formatRupiah, useAuthToken } from "@/lib/api";
 import {
   formatStatusLabel,
@@ -211,8 +212,10 @@ export default function TiketSayaPage() {
                         ? localizePaket(tiket.paket, lang)
                         : null;
                       return (
-                        <article
+                        <GlowCard
                           key={tiket.id}
+                          as="article"
+                          glowColor="lumi"
                           className="shadow-card overflow-hidden rounded-2xl border border-line bg-card text-ink"
                         >
                           <div className="p-5">
@@ -262,7 +265,7 @@ export default function TiketSayaPage() {
                               </p>
                             </div>
                           </div>
-                        </article>
+                        </GlowCard>
                       );
                     })}
                   </div>
@@ -310,9 +313,11 @@ export default function TiketSayaPage() {
                         : null;
 
                       return (
-                        <article
+                        <GlowCard
                           key={antrean.id}
-                          className={`shadow-card rounded-2xl border p-5 ${
+                          as="article"
+                          glowColor="lumi"
+                          className={`shadow-card overflow-hidden rounded-2xl border p-5 ${
                             isCalled
                               ? "border-line-brand bg-sky"
                               : "border-line bg-card"
@@ -404,7 +409,7 @@ export default function TiketSayaPage() {
                               )}
                             </div>
                           ) : null}
-                        </article>
+                        </GlowCard>
                       );
                     })}
                   </div>
