@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    unoptimized: true,
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -19,6 +22,9 @@ const nextConfig: NextConfig = {
     },
   },
   async redirects() {
+    if (adminDestination.startsWith("/")) {
+      return [];
+    }
     return [
       {
         source: "/admin",

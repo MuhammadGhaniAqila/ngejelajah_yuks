@@ -75,7 +75,10 @@ async function loadParkContext(): Promise<ParkContextData> {
   }
 
   const baseUrl =
-    process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
+    process.env.INTERNAL_API_URL ||
+    (process.env.NEXT_PUBLIC_API_URL?.startsWith("http")
+      ? process.env.NEXT_PUBLIC_API_URL
+      : "http://127.0.0.1:8000/api");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3000);
 
