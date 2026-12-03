@@ -146,7 +146,7 @@ export function LumiBanner() {
                 fill
                 unoptimized
                 sizes="144px"
-                className="object-contain object-center drop-shadow-[0_12px_18px_rgba(0,51,160,0.14)]"
+                className="object-contain object-center drop-shadow-[0_12px_18px_rgba(14,165,233,0.18)]"
               />
             </div>
 
@@ -193,11 +193,10 @@ export function LumiBanner() {
                     <button
                       type="submit"
                       aria-label="Kirim ke Lumi"
-                      className={`btn-press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all ${
-                        canSend
-                          ? "border-[#0ea5e9] bg-[#0ea5e9] text-white shadow-sm hover:border-[#0284c7] hover:bg-[#0284c7]"
-                          : "border-[#bae6fd] bg-[#eff8ff] text-[#64748b] hover:border-[#7dd3fc] hover:bg-[#e0f2fe] hover:text-[#0284c7]"
-                      }`}
+                      className={`btn-press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all ${canSend
+                        ? "border-[#0ea5e9] bg-[#0ea5e9] text-white shadow-sm hover:border-[#0284c7] hover:bg-[#0284c7]"
+                        : "border-[#bae6fd] bg-[#eff8ff] text-[#64748b] hover:border-[#7dd3fc] hover:bg-[#e0f2fe] hover:text-[#0284c7]"
+                        }`}
                     >
                       <ArrowUp className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
                     </button>

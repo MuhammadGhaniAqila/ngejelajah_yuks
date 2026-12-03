@@ -295,7 +295,7 @@ export function Navbar() {
                     <li className="row-span-3">
                       <NavigationMenuLink
                         href="/wahana"
-                        className="hero-aurora group flex h-full flex-col justify-between rounded-xl bg-[#0033A0] p-4 text-white no-underline transition-transform duration-200 hover:scale-[1.01]"
+                        className="hero-aurora group flex h-full flex-col justify-between rounded-xl bg-[#0284c7] p-4 text-white no-underline transition-transform duration-200 hover:scale-[1.01]"
                       >
                         <div>
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-[#FFF4CC] backdrop-blur-xs">
