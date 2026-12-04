@@ -9,7 +9,7 @@ use App\Http\Controllers\Api\ReservasiController;
 use App\Http\Controllers\Api\WahanaController;
 use Illuminate\Support\Facades\Route;
 
-// Public endpoints (Kawasan, Paket Tiket, Daftar Wahana & Konten Portal)
+// Public endpoints (Kawasan, Paket Tiket, Daftar Wahana & Konten Portal Statis)
 Route::get('/kawasan', [KawasanController::class, 'info']);
 Route::get('/portal-home', [PortalController::class, 'home']);
 Route::get('/paket-tiket', [KawasanController::class, 'paketTiket']);
@@ -21,12 +21,12 @@ Route::get('/venue', [PortalController::class, 'venues']);
 Route::get('/kuliner', [PortalController::class, 'kuliners']);
 Route::get('/blog', [PortalController::class, 'blogs']);
 
-// Authentication
+// Authentication (Stateless HMAC Bearer Token — tanpa tabel personal_access_tokens)
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
 
-// Protected endpoints (Wisatawan & Operator/Admin via Sanctum Bearer Token)
-Route::middleware('auth:sanctum')->group(function () {
+// Protected endpoints (Wisatawan & Operator/Admin)
+Route::middleware('auth.api')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 

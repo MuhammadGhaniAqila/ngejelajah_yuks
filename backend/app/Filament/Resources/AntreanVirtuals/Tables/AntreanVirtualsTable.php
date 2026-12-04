@@ -16,16 +16,21 @@ class AntreanVirtualsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('nomor_antrean')
                     ->label('No. Antrean')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('reservasi.kode_booking')
+                    ->label('Kode Booking')
+                    ->searchable()
+                    ->copyable(),
+                TextColumn::make('reservasi.user.name')
+                    ->label('Pengunjung')
+                    ->searchable(),
                 TextColumn::make('wahana.nama_wahana')
                     ->label('Wahana')
-                    ->searchable(),
-                TextColumn::make('user.name')
-                    ->label('Pengunjung')
                     ->searchable(),
                 TextColumn::make('nomor_kloter')
                     ->label('Kloter')
@@ -45,6 +50,7 @@ class AntreanVirtualsTable
                         default => 'gray',
                     }),
                 TextColumn::make('waktu_daftar')
+                    ->label('Waktu Daftar')
                     ->dateTime('d M H:i')
                     ->sortable(),
             ])

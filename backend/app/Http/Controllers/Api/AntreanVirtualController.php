@@ -14,9 +14,12 @@ class AntreanVirtualController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $userId = $request->user()->id;
+
         $list = AntreanVirtual::with('wahana')
-            ->where('user_id', $request->user()->id)
+            ->whereHas('reservasi', fn ($query) => $query->where('user_id', $userId))
             ->orderByDesc('waktu_daftar')
+            ->orderByDesc('id')
             ->get();
 
         return response()->json([
@@ -55,7 +58,7 @@ class AntreanVirtualController extends Controller
             ], 422);
         }
 
-        $existingOnRide = AntreanVirtual::where('user_id', $user->id)
+        $existingOnRide = AntreanVirtual::whereHas('reservasi', fn ($q) => $q->where('user_id', $user->id))
             ->where('wahana_id', $wahana->id)
             ->whereIn('status_antrean', ['Menunggu', 'Dipanggil'])
             ->first();
@@ -67,7 +70,7 @@ class AntreanVirtualController extends Controller
             ], 422);
         }
 
-        $activeCount = AntreanVirtual::where('user_id', $user->id)
+        $activeCount = AntreanVirtual::whereHas('reservasi', fn ($q) => $q->where('user_id', $user->id))
             ->whereIn('status_antrean', ['Menunggu', 'Dipanggil'])
             ->count();
 
@@ -79,8 +82,8 @@ class AntreanVirtualController extends Controller
             ], 422);
         }
 
-        $antrean = DB::transaction(function () use ($user, $wahana, $reservasiAktif) {
-            // Lock parent ride row so PostgreSQL serializes concurrent claims without FOR UPDATE on COUNT(*)
+        $antrean = DB::transaction(function () use ($wahana, $reservasiAktif) {
+            // Lock parent ride row to serialize concurrent claims cleanly on PostgreSQL & MySQL
             $lockedWahana = Wahana::whereKey($wahana->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -99,7 +102,6 @@ class AntreanVirtualController extends Controller
             $estimasiTunggu = max($lockedWahana->durasi_menit, $offsetKloter * $lockedWahana->durasi_menit);
 
             $created = AntreanVirtual::create([
-                'user_id' => $user->id,
                 'reservasi_id' => $reservasiAktif->id,
                 'wahana_id' => $lockedWahana->id,
                 'nomor_antrean' => $nomorAntrean,
@@ -125,7 +127,9 @@ class AntreanVirtualController extends Controller
 
     public function batal(Request $request, AntreanVirtual $antrean): JsonResponse
     {
-        if ($antrean->user_id !== $request->user()->id) {
+        $antrean->loadMissing('reservasi');
+
+        if ($antrean->reservasi?->user_id !== $request->user()->id) {
             abort(403, 'Kamu tidak berhak mengubah antrean pengguna lain.');
         }
 

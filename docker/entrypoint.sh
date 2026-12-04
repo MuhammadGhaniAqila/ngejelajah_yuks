@@ -2,7 +2,7 @@
 set -eu
 
 PORT_VALUE="${PORT:-8080}"
-echo "[unified] Starting Jelajahin unified frontend + backend on port ${PORT_VALUE}..."
+echo "[unified] Starting Jelajahin (6-Table 3NF ERD Edition) on port ${PORT_VALUE}..."
 
 # 1. Bind Apache (Laravel backend) strictly to loopback port 8000
 sed -ri "s/^Listen .*/Listen 127.0.0.1:8000/g" /etc/apache2/ports.conf
@@ -17,6 +17,9 @@ if [ -z "${APP_KEY:-}" ]; then
 fi
 
 export LOG_CHANNEL="${LOG_CHANNEL:-stderr}"
+export SESSION_DRIVER="${SESSION_DRIVER:-file}"
+export CACHE_STORE="${CACHE_STORE:-file}"
+export QUEUE_CONNECTION="${QUEUE_CONNECTION:-sync}"
 
 mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache
 chown -R www-data:www-data storage bootstrap/cache
@@ -26,7 +29,7 @@ php artisan route:clear || true
 php artisan view:clear || true
 php artisan storage:link || true
 
-# 2. Wait for database readiness before migrations
+# 2. Wait for database readiness
 ATTEMPTS=0
 until php -r '
 require "vendor/autoload.php";
@@ -41,44 +44,63 @@ try {
 }
 '; do
   ATTEMPTS=$((ATTEMPTS + 1))
-  if [ "$ATTEMPTS" -ge 15 ]; then
-    echo "[unified] ERROR: Could not connect to database after 15 attempts." >&2
+  if [ "$ATTEMPTS" -ge 20 ]; then
+    echo "[unified] ERROR: Could not connect to database after 20 attempts." >&2
     exit 1
   fi
-  echo "[unified] Waiting for database (${ATTEMPTS}/15)..."
+  echo "[unified] Waiting for database (${ATTEMPTS}/20)..."
   sleep 2
 done
 
-MIGRATE_DB_URL="${DATABASE_URL_UNPOOLED:-${POSTGRES_URL_NON_POOLING:-${DB_URL:-${DATABASE_URL:-}}}}"
-if [ -n "${MIGRATE_DB_URL}" ]; then
-  DB_URL="${MIGRATE_DB_URL}" php artisan migrate --force
-else
-  php artisan migrate --force
-fi
+# 3. Install exact 6-table 3NF ERD schema ONLY when DB is fresh (zero Laravel system tables!)
+DB_READY="$(php -r '
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$hasUsers = Illuminate\Support\Facades\Schema::hasTable("users");
+$hasReservasi = Illuminate\Support\Facades\Schema::hasTable("reservasi_tikets");
+$hasAntrean = Illuminate\Support\Facades\Schema::hasTable("antrean_virtuals");
+echo ($hasUsers && $hasReservasi && $hasAntrean) ? "yes" : "no";
+')"
 
-if [ "${AUTO_SEED:-auto}" = "true" ]; then
-  php artisan db:seed --force
-elif [ "${AUTO_SEED:-auto}" = "auto" ]; then
-  IS_EMPTY="$(php -r '
+if [ "${FORCE_INSTALL_ERD_DB:-false}" = "true" ] || [ "$DB_READY" = "no" ]; then
+  echo "[unified] Installing exact 6-table 3NF ERD schema + initial seed (0 extra Laravel tables)..."
+  php artisan jelajahin:install-db --seed
+else
+  echo "[unified] Existing 6-table 3NF schema detected; preserving live records."
+  php -r '
   require "vendor/autoload.php";
   $app = require "bootstrap/app.php";
   $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-  echo App\Models\User::count() === 0 ? "yes" : "no";
-  ')"
-  if [ "$IS_EMPTY" = "yes" ]; then
-    echo "[unified] Empty database detected; running initial seed..."
-    php artisan db:seed --force
+  Illuminate\Support\Facades\Schema::dropIfExists("migrations");
+  $tables = array_map(
+      fn ($r) => $r->tablename,
+      Illuminate\Support\Facades\DB::select("SELECT tablename FROM pg_tables WHERE schemaname = '\''public'\'' ORDER BY tablename")
+  );
+  echo "[unified] Verified live PostgreSQL tables (" . count($tables) . "): " . implode(", ", $tables) . PHP_EOL;
+  '
+  if [ "${AUTO_SEED:-auto}" = "auto" ]; then
+    IS_EMPTY="$(php -r '
+    require "vendor/autoload.php";
+    $app = require "bootstrap/app.php";
+    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    echo App\Models\User::count() === 0 ? "yes" : "no";
+    ')"
+    if [ "$IS_EMPTY" = "yes" ]; then
+      echo "[unified] Empty users table detected; running initial seed..."
+      php artisan db:seed --force
+    fi
   fi
 fi
 
 chown -R www-data:www-data storage bootstrap/cache
 
-# 3. Start Apache (Laravel) on 127.0.0.1:8000
+# 4. Start Apache (Laravel) on 127.0.0.1:8000
 echo "[unified] Launching Laravel Apache server on 127.0.0.1:8000..."
 apache2-foreground &
 APACHE_PID=$!
 
-# 4. Start Next.js frontend on 127.0.0.1:3000
+# 5. Start Next.js frontend on 127.0.0.1:3000
 echo "[unified] Launching Next.js server on 127.0.0.1:3000..."
 (
   cd /app/frontend
@@ -109,7 +131,7 @@ until curl -fsS http://127.0.0.1:8000/up >/dev/null 2>&1 && curl -fsS http://127
   sleep 1
 done
 
-# 5. Render Nginx config (enable IPv6 listener when supported by container kernel)
+# 6. Render Nginx config (enable IPv6 listener when supported by container kernel)
 IPV6_LINE=""
 if [ -f /proc/net/if_inet6 ]; then
   IPV6_LINE="listen [::]:${PORT_VALUE};"
@@ -141,7 +163,6 @@ cleanup() {
 
 trap cleanup TERM INT
 
-# Exit container if any core process dies so Railway can restart it
 while true; do
   if ! kill -0 "$APACHE_PID" 2>/dev/null; then
     echo "[unified] ERROR: Apache process died." >&2

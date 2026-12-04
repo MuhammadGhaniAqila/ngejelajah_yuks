@@ -3,13 +3,11 @@
 namespace App\Filament\Widgets;
 
 use App\Filament\Resources\AntreanVirtuals\AntreanVirtualResource;
-use App\Filament\Resources\LoginLogs\LoginLogResource;
 use App\Filament\Resources\ReservasiTikets\ReservasiTiketResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Resources\Wahanas\WahanaResource;
 use App\Models\AntreanVirtual;
 use App\Models\KuotaHarian;
-use App\Models\LoginLog;
 use App\Models\ReservasiTiket;
 use App\Models\User;
 use App\Models\Wahana;
@@ -32,7 +30,7 @@ class JelajahinDashboardOverview extends Widget
         $user = auth()->user();
         $isAdmin = $user instanceof User && $user->isAdmin();
 
-        // 1. KPI metrics pulled live from database
+        // 1. KPI metrics pulled live from the 6 ERD tables
         $totalRevenue = (int) ReservasiTiket::where('status_pembayaran', 'Lunas')->sum('total_harga');
         $paidReservations = ReservasiTiket::where('status_pembayaran', 'Lunas')->count();
         $totalTicketsSold = (int) ReservasiTiket::where('status_pembayaran', 'Lunas')->sum('jumlah_tiket');
@@ -48,9 +46,7 @@ class JelajahinDashboardOverview extends Widget
 
         $totalUsers = User::count();
         $totalWisatawan = User::where('role', 'wisatawan')->count();
-        $loginHariIni = LoginLog::whereDate('logged_in_at', today())
-            ->where('status', 'Berhasil')
-            ->count();
+        $totalStaff = User::whereIn('role', ['admin', 'operator'])->count();
 
         $kuotaHariIni = KuotaHarian::whereDate('tanggal', today())->first()
             ?? KuotaHarian::orderBy('tanggal')->first();
@@ -71,7 +67,7 @@ class JelajahinDashboardOverview extends Widget
                 ? [
                     'label' => 'Pengguna Terdaftar',
                     'value' => number_format($totalUsers, 0, ',', '.'),
-                    'subtitle' => "{$totalWisatawan} wisatawan · {$loginHariIni} login hari ini",
+                    'subtitle' => "{$totalWisatawan} wisatawan · {$totalStaff} petugas",
                     'tone' => 'emerald',
                     'icon' => 'users',
                     'url' => UserResource::getUrl('index'),
@@ -104,10 +100,10 @@ class JelajahinDashboardOverview extends Widget
             ],
         ];
 
-        // 2. Unified chronological activity feed (Recent Activity)
+        // 2. Unified chronological activity feed from the 6 ERD tables
         $activities = collect();
 
-        ReservasiTiket::with(['user', 'paket'])
+        ReservasiTiket::with(['user', 'paket', 'kuotaHarian'])
             ->latest('created_at')
             ->limit(4)
             ->get()
@@ -122,14 +118,14 @@ class JelajahinDashboardOverview extends Widget
                 ]);
             });
 
-        AntreanVirtual::with(['wahana', 'user'])
+        AntreanVirtual::with(['wahana', 'reservasi.user'])
             ->latest('waktu_daftar')
             ->limit(4)
             ->get()
             ->each(function (AntreanVirtual $q) use ($activities): void {
                 $activities->push([
                     'title' => "Antrean {$q->nomor_antrean} · {$q->status_antrean}",
-                    'detail' => ($q->wahana?->nama_wahana ?? 'Wahana') . " (Kloter #{$q->nomor_kloter}) — " . ($q->user?->name ?? 'Pengunjung'),
+                    'detail' => ($q->wahana?->nama_wahana ?? 'Wahana') . " (Kloter #{$q->nomor_kloter}) — " . ($q->reservasi?->user?->name ?? 'Pengunjung'),
                     'time' => $q->waktu_daftar ?? $q->created_at ?? now(),
                     'tone' => 'sky',
                     'icon' => 'queue',
@@ -137,36 +133,19 @@ class JelajahinDashboardOverview extends Widget
                 ]);
             });
 
-        if ($isAdmin) {
-            LoginLog::with('user')
-                ->latest('logged_in_at')
-                ->limit(4)
-                ->get()
-                ->each(function (LoginLog $log) use ($activities): void {
-                    $activities->push([
-                        'title' => "Login {$log->status} ({$log->channel})",
-                        'detail' => ($log->user?->name ? "{$log->user->name} · " : '') . $log->email,
-                        'time' => $log->logged_in_at ?? $log->created_at ?? now(),
-                        'tone' => $log->status === 'Berhasil' ? 'violet' : 'rose',
-                        'icon' => 'shield',
-                        'url' => LoginLogResource::getUrl('index'),
-                    ]);
-                });
-        } else {
-            User::latest('created_at')
-                ->limit(3)
-                ->get()
-                ->each(function (User $u) use ($activities): void {
-                    $activities->push([
-                        'title' => 'Pengguna baru terdaftar',
-                        'detail' => "{$u->name} · {$u->email}",
-                        'time' => $u->created_at ?? now(),
-                        'tone' => 'violet',
-                        'icon' => 'users',
-                        'url' => null,
-                    ]);
-                });
-        }
+        User::latest('created_at')
+            ->limit(3)
+            ->get()
+            ->each(function (User $u) use ($activities, $isAdmin): void {
+                $activities->push([
+                    'title' => 'Pengguna terdaftar (' . ucfirst($u->role) . ')',
+                    'detail' => "{$u->name} · {$u->email}",
+                    'time' => $u->created_at ?? now(),
+                    'tone' => 'violet',
+                    'icon' => 'users',
+                    'url' => $isAdmin ? UserResource::getUrl('edit', ['record' => $u]) : null,
+                ]);
+            });
 
         /** @var Collection<int, array<string, mixed>> $recentActivities */
         $recentActivities = $activities
@@ -209,7 +188,7 @@ class JelajahinDashboardOverview extends Widget
             ],
         ];
 
-        // 4. Top Rides list (Top Products equivalent)
+        // 4. Top Rides list
         $topRides = Wahana::query()
             ->withCount([
                 'antreanVirtuals as active_queues_count' => fn ($query) => $query->whereIn('status_antrean', ['Menunggu', 'Dipanggil']),
@@ -232,7 +211,7 @@ class JelajahinDashboardOverview extends Widget
             'kpis' => $kpis,
             'recentActivities' => $recentActivities,
             'viewAllActivityUrl' => $isAdmin
-                ? LoginLogResource::getUrl('index')
+                ? ReservasiTiketResource::getUrl('index')
                 : AntreanVirtualResource::getUrl('index'),
             'quickStats' => $quickStats,
             'topRides' => $topRides,
